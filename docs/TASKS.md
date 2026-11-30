@@ -97,15 +97,15 @@ Si Codex se queda sin cuota a mitad de fase, el siguiente bloque sin marcar pued
 **Aceptación:** crear una tarea toma 2 toques; selector de 3 prioridades funcional; marcar como actual actualiza el timer de inmediato; la lista responde con fluidez a una mano; `npm run build`, `lint` y `test` pasan.
 
 ### 4D — Integración de pantalla combinada, navegación e Inicio
-- [ ] Vista combinada `TasksPage.tsx`: Pomodoro en bloque superior + Lista de tareas en bloque inferior en móvil (scroll fluido vertical); vista en 2 columnas en PC (≥1024px).
-- [ ] Actualización de navegación (`src/components/ui/Navigation.tsx`):
+- [x] Vista combinada `TasksPage.tsx`: Pomodoro en bloque superior + Lista de tareas en bloque inferior en móvil (scroll fluido vertical); vista en 2 columnas en PC (≥1024px).
+- [x] Actualización de navegación (`src/components/ui/Navigation.tsx`):
   - Añadir ruta `'todo'` a `AppRoute`.
   - Cuarta pestaña en `BottomNav` etiquetada literalmente **"To do"** con objetivo táctil de 44 px.
   - Cuarto ítem en `SideNav` ("To do") para escritorio.
-- [ ] Tarjeta de "Tarea actual" en `HomePage`:
+- [x] Tarjeta de "Tarea actual" en `HomePage`:
   - Muestra la tarea actual, pomodoros completados hoy y botón directo "Iniciar foco" que redirige a `TasksPage`.
   - Si no hay tarea actual, muestra estado vacío con botón para elegir una.
-- [ ] Verificación de responsive en móvil (390px) y escritorio (1024px), safe areas y reducción de movimiento.
+- [x] Verificación de responsive en móvil (390px) y escritorio (1024px), safe areas y reducción de movimiento.
 **Archivos:** `src/components/ui/Navigation.tsx`, `src/features/tasks/TasksPage.tsx`, `src/App.tsx`, `src/features/finance/SummarySection.tsx` (o tarjeta en `HomePage`), `src/styles/index.css`.
 **Aceptación:** flujo completo navegable entre Inicio y To do; acceso directo a foco desde Inicio; pestaña nombrada "To do"; sin regresiones en Finanzas; `npm run build`, `lint` y `test` pasan.
 

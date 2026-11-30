@@ -11,7 +11,6 @@ import {
   taskWithPomodoroCount,
   toggleTaskStatus,
 } from '../../lib/tasks'
-import type { CompletedPomodoroSessionData } from '../../lib/pomodoro'
 import { PomodoroTimer } from './PomodoroTimer'
 import { TaskList } from './TaskList'
 import { TaskSheet } from './TaskSheet'
@@ -139,7 +138,7 @@ export function TasksPage() {
     setSheetOpen(true)
   }
 
-  const handleSessionCompleted = async (_session: CompletedPomodoroSessionData) => {
+  const handleSessionCompleted = async () => {
     // Recargar sesiones para actualizar contadores
     const nextSessions = await db.pomodoroSessions.toArray()
     setSessions(nextSessions)

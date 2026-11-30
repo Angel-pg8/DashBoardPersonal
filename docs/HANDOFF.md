@@ -2,6 +2,13 @@
 
 ## Estado actual
 
+- **Fase 4D completada — Integración de pantalla combinada, navegación e Inicio (30-nov)**:
+  - Vista combinada `TasksPage`: PomodoroTimer en bloque superior + TaskList en bloque inferior en móvil (scroll fluido vertical); vista en 2 columnas en PC (≥1024px) con CSS responsive `grid-template-columns: minmax(340px, 400px) minmax(0, 1fr)`.
+  - Navegación actualizada (`src/components/ui/Navigation.tsx`): 4.ª pestaña nombrada literalmente **"To do"** (`AppRoute: 'home' | 'finance' | 'todo' | 'more'`) con icono offline `ListTodo` de lucide-react, hit target accesible de 44 px, `repeat(4, 1fr)` en `BottomNav` y cuarto ítem correspondiente en `SideNav`. Pruebas en `Navigation.test.ts` actualizadas y pasando (4/4).
+  - Tarjeta de tarea actual en Inicio (`CurrentTaskCard`): muestra el título de la tarea activa, pomodoros completados en el día de hoy con `countCompletedPomodorosToday(sessions, today)` y botón directo "Iniciar foco" que navega a To do; o estado vacío accesible con "Elegir tarea".
+  - Integración en `src/App.tsx`: enrutamiento completo a `'todo'`, carga de tareas y sesiones en `HomePage` para alimentar `CurrentTaskCard`, y sin interferencias con el FAB ni con el flujo de Finanzas.
+  - Estilos integrados en `src/styles/index.css`: `.current-task-card*`, `.tasks-page__columns`, layout responsive para escritorio y móvil respetando safe areas y tokens de `DESIGN.md`.
+  - 89 pruebas unitarias pasando, ESLint limpio sin errores/warnings y `npm run build` exitoso con service worker PWA actualizado (26 assets precacheados).
 - **Fase 4C completada — Tareas: Lista, alta rápida y asignación de tarea actual (23-nov)**:
   - Componente `TaskItem`: fila de tarea con checkbox táctil accesible (≥44×44 px), título legible (tachado en completada), badges de prioridad de 3 niveles con símbolos y texto explícito (`▲ Alta`, `▬ Media`, `▼ Baja`) aptos para daltónicos, fecha relativa (`formatTaskDueDate`: Hoy, Mañana, D/M) y contador de pomodoros vinculados.
   - Acción de 1 toque para fijar tarea actual (`isCurrent: true`) con icono de llama (`Flame`) y badge "Actual".
@@ -148,21 +155,16 @@ Revisión con Impeccable/Taste (dial de movimiento bajo) y aplicación solo de a
 
 ## Siguiente fase
 
-- **Fase 4C — Tareas: Lista, alta rápida y asignación de tarea actual**:
-  - Componentes `TaskItem`, `TaskList` y `TaskSheet`.
-  - Checkbox táctil (≥44×44 px) para completar/desmarcar tareas.
-  - Título, badges discretos de prioridad de 3 niveles (Baja/Media/Alta) legibles sin depender solo del color, fecha y contador de pomodoros.
-  - Acción de 1 toque para asignar tarea actual (`isCurrent: true`).
-  - Borrado lógico (`deletedAt`) con confirmación.
-  - Sheet inferior de alta y edición rápida (`TaskSheet`) con autofocus y chips de prioridad/fecha.
-  - Filtros por chip ("Pendientes" y "Completadas").
+- **Fase 4 (Tareas + Pomodoro) 100% completada (4A, 4B, 4C y 4D)**.
+- **Siguientes pasos según hoja de ruta**:
+  - Retomar **Fase 2B-1** (Finanzas: Período, presupuesto y resumen) o avanzar a **Fase 5** (Pulido, hábitos, notas, exportar/importar JSON).
 
 ## Verificación
 
 ```text
-npm run test    # 88 pruebas
-npm run lint
-npm run build
+npm run test    # 89 pruebas pasando
+npm run lint    # limpio sin errores
+npm run build   # TypeScript y Vite build limpio
 ```
 
 ### Verificación de las regresiones (13-nov, con `npm run preview` y browser real)
@@ -206,3 +208,13 @@ Base de preview: `/DashBoardPersonal/`. Arnés de iframes a 390/768/1280 px (med
 - Con "Reducir movimiento" activado en iOS, verificar que las animaciones son mínimas y el aviso sigue cerrándose solo a los 6 s.
 - En iPhone y PC, cambiar el día de inicio del período (incluido 29, 30 y 31) y verificar que Movimientos y Presupuesto muestran el mismo rango de fechas.
 - Definir presupuesto total y de categoría, probar el aviso ámbar al 80 %, el rojo al superar el límite y un límite de $0. Copiar el período anterior y verificar los importes.
+- **Fase 4 (Tareas + Pomodoro)**:
+  - En iPhone y PC: navegar a la pestaña "To do" (4.ª pestaña con icono `ListTodo`). Verificar que en móvil se ve el Pomodoro arriba y la lista de tareas abajo con scroll suave; en PC (≥1024px) se distribuyen en 2 columnas lado a lado.
+  - En "To do": pulsar "Nueva tarea" y verificar el autofocus en el título, chips de 3 prioridades (Baja, Media, Alta), selector de fecha (Hoy, Mañana, Sin fecha, Otra) y toggle "Fijar como tarea actual".
+  - Marcar una tarea como actual (icono de llama o desde el sheet) y verificar que aparece de inmediato en la cabecera del Pomodoro y en la tarjeta "Foco del día" en la pantalla de Inicio.
+  - En Inicio: tocar "Iniciar foco" en la tarjeta de tarea actual y verificar que redirige a "To do" con la tarea lista.
+  - En Pomodoro: iniciar un foco de 25m, pausar, saltar fases y verificar transiciones a descanso corto (5m) y largo (15m tras 4 ciclos: `● ● ● ●`).
+  - En Pomodoro: abrir ajustes con el engranaje (⚙), cambiar duraciones y el switch de auto-start de descansos; comprobar persistencia tras recargar.
+  - En iPhone: bloquear la pantalla durante un foco activo o cambiar de app y volver 1 minuto después; verificar que el reloj no se desfasó y muestra el tiempo real restante por marcas de tiempo.
+  - En Pomodoro: dejar que termine un foco (o simularlo en ajustes con 1 min) y verificar que suena el tono sintético de dos notas (~587Hz -> ~880Hz) sin descargas de archivos.
+  - En Tareas: marcar tareas como completadas (tachado y filtro "Completadas"), editarlas con el lápiz y borrarlas lógicamente con el diálogo de confirmación. Comprobar que los pomodoros completados incrementan el badge de la tarea.
