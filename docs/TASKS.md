@@ -70,42 +70,42 @@ Si Codex se queda sin cuota a mitad de fase, el siguiente bloque sin marcar pued
 **Aceptación:** `npm run build`, `lint` y `test` pasan; 100 % de la lógica y la migración cubiertas sin interfaz gráfica.
 
 ### 4B — Pomodoro: Temporizador resiliente y control de sesión
-- [ ] Componente `PomodoroTimer` con selector de modalidad (Foco 25m, Descanso corto 5m, Descanso largo 15m), visor con números tabulares (`font-variant-numeric: tabular-nums`) y controles táctiles de 44×44 px.
-- [ ] Botón de icono de engranaje (⚙) accesible en la cabecera del timer que abre el sheet inferior de configuración (`PomodoroSettingsSheet`) para ajustar minutos de foco/descansos y el switch de auto-start de descansos.
-- [ ] Resiliencia a suspensión en iOS: listener de `visibilitychange` y `focus` que invoca la lógica de recálculo por timestamp al regresar al primer plano.
-- [ ] Helper defensivo de Screen Wake Lock (`src/lib/wakeLock.ts`): solicita mantener la pantalla encendida mientras el foco corre; se libera al pausar/completar o en caso de no estar soportado por el navegador/dispositivo.
-- [ ] Helper defensivo de Web Audio API (`src/lib/sound.ts`): reproduce un tono sintético suave al terminar la sesión sin depender de descargas ni archivos de audio (generado por código).
-- [ ] Guardado automático de la sesión en Dexie (`pomodoroSessions`) al completarse, vinculando la `taskId` activa.
-- [ ] Indicador visual del ciclo de 4 pomodoros hacia el descanso largo (`● ● ○ ○`).
-- [ ] Estilos con tokens de `DESIGN.md` (sin colores hardcodeados).
+- [x] Componente `PomodoroTimer` con selector de modalidad (Foco 25m, Descanso corto 5m, Descanso largo 15m), visor con números tabulares (`font-variant-numeric: tabular-nums`) y controles táctiles de 44×44 px.
+- [x] Botón de icono de engranaje (⚙) accesible en la cabecera del timer que abre el sheet inferior de configuración (`PomodoroSettingsSheet`) para ajustar minutos de foco/descansos y el switch de auto-start de descansos.
+- [x] Resiliencia a suspensión en iOS: listener de `visibilitychange` y `focus` que invoca la lógica de recálculo por timestamp al regresar al primer plano.
+- [x] Helper defensivo de Screen Wake Lock (`src/lib/wakeLock.ts`): solicita mantener la pantalla encendida mientras el foco corre; se libera al pausar/completar o en caso de no estar soportado por el navegador/dispositivo.
+- [x] Helper defensivo de Web Audio API (`src/lib/sound.ts`): reproduce un tono sintético suave al terminar la sesión sin depender de descargas ni archivos de audio (generado por código).
+- [x] Guardado automático de la sesión en Dexie (`pomodoroSessions`) al completarse, vinculando la `taskId` activa.
+- [x] Indicador visual del ciclo de 4 pomodoros hacia el descanso largo (`● ● ○ ○`).
+- [x] Estilos con tokens de `DESIGN.md` (sin colores hardcodeados).
 **Archivos:** `src/features/tasks/PomodoroTimer.tsx`, `src/features/tasks/PomodoroSettingsSheet.tsx`, `src/lib/wakeLock.ts`, `src/lib/wakeLock.test.ts`, `src/lib/sound.ts`, `src/lib/sound.test.ts`, `src/styles/index.css`.
 **Aceptación:** el temporizador no se desfasa al bloquear y desbloquear el iPhone; guarda sesiones completadas en Dexie; solicita y libera Wake Lock limpiamente; icono de engranaje abre y guarda configuración; `npm run build`, `lint` y `test` pasan.
 
 ### 4C — Tareas: Lista, alta rápida y asignación de tarea actual
-- [ ] Componentes de lista de tareas (`TaskList`, `TaskItem`):
+- [x] Componentes de lista de tareas (`TaskList`, `TaskItem`):
   - Checkbox táctil (hit area ≥44×44 px) para completar o desmarcar.
   - Título, badges discretos de prioridad de 3 niveles (Baja / Media / Alta) y fecha de vencimiento (hoy / mañana / fecha).
   - Contador de pomodoros completados en cada tarea (`2 pomodoros`).
   - Acción de 1 toque para marcar como "tarea actual" (`isCurrent: true`), reflejándose de inmediato en el Pomodoro.
   - Borrado lógico (`deletedAt`) con confirmación o Deshacer.
-- [ ] Bottom Sheet de alta y edición rápida (`TaskSheet`):
+- [x] Bottom Sheet de alta y edición rápida (`TaskSheet`):
   - Input de título enfocado automáticamente.
   - Chips de selección de 3 prioridades (Baja / Media / Alta) y fecha de vencimiento.
   - Checkbox para fijar de inmediato como tarea actual.
-- [ ] Filtros rápidos por chip: "Pendientes" y "Completadas".
+- [x] Filtros rápidos por chip: "Pendientes" y "Completadas".
 **Archivos:** `src/features/tasks/TaskList.tsx`, `src/features/tasks/TaskItem.tsx`, `src/features/tasks/TaskSheet.tsx`, `src/styles/index.css`.
 **Aceptación:** crear una tarea toma 2 toques; selector de 3 prioridades funcional; marcar como actual actualiza el timer de inmediato; la lista responde con fluidez a una mano; `npm run build`, `lint` y `test` pasan.
 
 ### 4D — Integración de pantalla combinada, navegación e Inicio
-- [ ] Vista combinada `TasksPage.tsx`: Pomodoro en bloque superior + Lista de tareas en bloque inferior en móvil (scroll fluido vertical); vista en 2 columnas en PC (≥1024px).
-- [ ] Actualización de navegación (`src/components/ui/Navigation.tsx`):
+- [x] Vista combinada `TasksPage.tsx`: Pomodoro en bloque superior + Lista de tareas en bloque inferior en móvil (scroll fluido vertical); vista en 2 columnas en PC (≥1024px).
+- [x] Actualización de navegación (`src/components/ui/Navigation.tsx`):
   - Añadir ruta `'todo'` a `AppRoute`.
   - Cuarta pestaña en `BottomNav` etiquetada literalmente **"To do"** con objetivo táctil de 44 px.
   - Cuarto ítem en `SideNav` ("To do") para escritorio.
-- [ ] Tarjeta de "Tarea actual" en `HomePage`:
+- [x] Tarjeta de "Tarea actual" en `HomePage`:
   - Muestra la tarea actual, pomodoros completados hoy y botón directo "Iniciar foco" que redirige a `TasksPage`.
   - Si no hay tarea actual, muestra estado vacío con botón para elegir una.
-- [ ] Verificación de responsive en móvil (390px) y escritorio (1024px), safe areas y reducción de movimiento.
+- [x] Verificación de responsive en móvil (390px) y escritorio (1024px), safe areas y reducción de movimiento.
 **Archivos:** `src/components/ui/Navigation.tsx`, `src/features/tasks/TasksPage.tsx`, `src/App.tsx`, `src/features/finance/SummarySection.tsx` (o tarjeta en `HomePage`), `src/styles/index.css`.
 **Aceptación:** flujo completo navegable entre Inicio y To do; acceso directo a foco desde Inicio; pestaña nombrada "To do"; sin regresiones en Finanzas; `npm run build`, `lint` y `test` pasan.
 
