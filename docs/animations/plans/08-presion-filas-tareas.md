@@ -1,6 +1,6 @@
 # 08 — Presión en filas de tareas y «Desvincular»: el mismo hundimiento que el resto
 
-- **Status**: TODO
+- **Status**: DONE
 - **Commit**: 4a94681
 - **Severity**: MEDIUM
 - **Category**: 3. Physicality & origin (feedback de presión ausente en controles de alta frecuencia)
