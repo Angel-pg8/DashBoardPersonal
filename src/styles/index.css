@@ -37,7 +37,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .brand__logo { width: 30px; height: 30px; }
 .empty-state__octagon { clip-path: polygon(29.3% 0, 70.7% 0, 100% 29.3%, 100% 70.7%, 70.7% 100%, 29.3% 100%, 0 70.7%, 0 29.3%); background: var(--accent); }
 .main { width: min(100%, 860px); min-height: 100dvh; margin: auto; padding: calc(1.5rem + env(safe-area-inset-top)) 1.25rem calc(6.75rem + env(safe-area-inset-bottom)); }
-.page { animation: page-enter 200ms var(--ease-out); }
+.page { animation: page-fade 150ms var(--ease-out); }
 .page__title { max-width: 12ch; margin: 2.8rem 0 1.8rem; font-size: clamp(2.35rem, 9vw, 4.6rem); font-weight: 820; line-height: .95; letter-spacing: -.055em; }
 .page__intro { max-width: 52ch; margin: -1rem 0 2rem; color: var(--color-muted); font-size: 1rem; line-height: 1.6; }
 .home-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.75rem; }
@@ -256,7 +256,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .toast--paused .toast__progress { animation-play-state: paused; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes toast-progress { from { transform: scaleX(1); } to { transform: scaleX(0); } }
-@keyframes page-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes page-fade { from { opacity: 0; } }
 @keyframes sheet-up { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes fab-in { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }

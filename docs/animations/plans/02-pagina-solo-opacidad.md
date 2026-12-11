@@ -1,6 +1,6 @@
 # 02 — Quitar el desplazamiento de la entrada de página
 
-- **Status**: TODO
+- **Status**: DONE
 - **Commit**: 4a94681
 - **Severity**: HIGH
 - **Category**: 1. Purpose & frequency (animación con desplazamiento en la navegación principal)
