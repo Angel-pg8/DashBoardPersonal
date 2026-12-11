@@ -1,11 +1,9 @@
 # Auditoría de animaciones — Dashboard personal (solo lectura)
 
-- **Rama auditada**: `main` @ `e5662b0` («Copias del logo en desuso»).
-- **Rama de trabajo al iniciar**: `Pomodoro` @ `89246aa` (no `feature/pomodoro`; ese nombre no existe en el repo).
-  El módulo Tareas + Pomodoro (4B–4D) vive ahí sin mergear y **no** fue auditado. El solape de cada plan con esa rama va anotado al final.
-- **Método**: `improve-animations` (categorías 1–8 de su AUDIT.md) → `find-animation-opportunities` (gate de 4 preguntas) → `mobile-native` (solo detección, sin arreglos en esta sesión).
+- **Rama auditada**: `main` @ `4a94681` («docs: animation audit and plans»), sobre el merge `982dae5` (PR #1 desde `Pomodoro`). Confirmado con `git status` al empezar la extensión: `main` sincronizado con `origin/main`, sin cambios pendientes. La auditoría original se hizo sobre `main` @ `e5662b0` sin ese merge; la **extensión Tareas + Pomodoro** de más abajo audita ya el código mergeado (4A–4D en `src/features/tasks/`).
+- **Método**: `improve-animations` (categorías 1–8 de su AUDIT.md) → `find-animation-opportunities` (gate de 4 preguntas) → `mobile-native` (solo detección, sin arreglos en estas sesiones). Solo lectura de código: ningún cambio en `src/`.
 - **Alcance**: splash de `index.html`, navegación inferior/lateral, pestañas de Finanzas, sheet de registro rápido (botón `+`),
-  barras de presupuesto, toast con Deshacer, transición de color por franja horaria (`data-tone`) y feedback de presión.
+  barras de presupuesto, toast con Deshacer, transición de color por franja horaria (`data-tone`) y feedback de presión. Extensión: pantalla «To do» completa — `PomodoroTimer`, `PomodoroSettingsSheet`, `TaskList`, `TaskItem`, `TaskSheet`, `CurrentTaskCard` y su CSS (`index.css:183-251`).
 - **Restricciones aplicadas** (pedidas + `DESIGN.md` §7, que gana sobre cualquier skill): solo `transform`/`opacity`,
   nada de `transition: all`, sin librerías nuevas (CSS puro), acciones de alta frecuencia instantáneas o casi,
   `prefers-reduced-motion` respetado, identidad sobria sin rebotes.
@@ -14,9 +12,9 @@
 
 | Hecho | Evidencia |
 |---|---|
-| Stack de motion: CSS puro en un solo archivo; sin librería de animación | `src/styles/index.css` (196 líneas); `package.json` sin GSAP/Motion/Spring |
+| Stack de motion: CSS puro en un solo archivo; sin librería de animación | `src/styles/index.css` (265 líneas desde el merge); `package.json` sin GSAP/Motion/Spring |
 | Único token de easing del proyecto | `--ease-out: cubic-bezier(0.16, 1, 0.3, 1)` en `index.css:15` y `DESIGN.md:25`. Es un ease-out fuerte, cercano al `0.23,1,0.32,1` de la skill; **es decisión de `DESIGN.md`, no se propone cambiarlo** |
-| Duraciones existentes | 1 ms (reduced-motion global), 150 ms (presión/indicador), 200 ms (página, toast, cierre de sheet, barras), 220 ms (entrada de sheet), 250 ms (fade de splash), 1,4 s (pulso de splash), 6 s `linear` (progreso del toast) |
+| Duraciones existentes | 1 ms (reduced-motion global), 150 ms (presión/indicador; en To do además 150 ms de solo color en puntos de ciclo, checkbox, botones de fila y fila actual), 200 ms (página, toast, cierre de sheet, barras), 220 ms (entrada de sheet), 250 ms (fade de splash), 1,4 s (pulso de splash), 6 s `linear` (progreso del toast). El timer no tiene duración: cambia de texto cada 1 s |
 | La splash duplica el bezier a mano | `index.html:29` y `:56` repiten `cubic-bezier(0.16, 1, 0.3, 1)` porque el CSS inline va antes que `@theme`; inevitable, pero sin referencia cruzada |
 | Personalidad | Dashboard sobrio «de constructor» (`DESIGN.md` §1, §7 dial bajo). Ningún bounce/spring en `main` — correcto, no se propone ninguno |
 
@@ -24,7 +22,7 @@
 
 | Superficie | Frecuencia | Tratamiento correcto |
 |---|---|---|
-| Navegación inferior (Inicio/Finanzas/Más) | Decenas/día | Instantánea o casi; la píldora actual (150 ms) ya está en ese régimen |
+| Navegación inferior (Inicio/Finanzas/To do/Más) | Decenas/día | Instantánea o casi; la píldora actual (150 ms) ya está en ese régimen |
 | Pestañas de Finanzas | Decenas/día | Instantánea — hoy lo es; **no animar** (ver Rechazados) |
 | Chips de categoría/tipo/fecha en el registro rápido | Decenas por sesión de registro | Cambio de color instantáneo correcto; solo falta que la presión no sea un salto seco |
 | Botón `+` (FAB) → sheet | Cada gasto registrado | Entrada/salida estándar de sheet (excepción documentada hasta 500 ms en la skill; `DESIGN.md` §7 la acota a 150–250 ms y manda) |
@@ -32,18 +30,22 @@
 | Barras de presupuesto | Al cambiar datos o de pestaña | Transición al cambiar el valor; sin animación de entrada decorativa |
 | Cambio de franja (`data-tone`) | 4 veces/día + manual en Más | Transición corta ≤400 ms solo en pocos elementos (`DESIGN.md` §4) |
 | Splash | 1 por apertura en frío | Pulso de carga ya decidido en `HANDOFF.md`; no reabrir |
+| Checkbox de tarea (marcar/desmarcar) | Decenas/día al revisar la lista | Instantáneo; solo cabe presión de 150 ms bajo el dedo (Plan 08), nunca entrada/salida de fila |
+| Dígitos del Pomodoro en marcha | 1 cambio/s, minutos en pantalla | Cero motion: solo cambia el texto tabular una vez por segundo; nada se mueve mientras corre |
+| Controles del Pomodoro (iniciar/pausar/reanudar/reiniciar/saltar) | Pocas por sesión de 25 min | Intercambio instantáneo con etiqueta de estado; sin animación de entrada |
+| Sheets de tarea y de ajustes del Pomodoro | Ocasional | Estándar de sheet compartida (Plan 03), sin tocar sus contenidos |
 
 ## Hallazgos (ordenados por leverage: impacto ÷ esfuerzo)
 
 | # | Severidad | Categoría (skill) | Lugar | Hallazgo | Fix |
 |---|---|---|---|---|---|
-| F1 | HIGH | Propósito y frecuencia | `index.css:40,190` | Cada cambio de pestaña de navegación reproduce `page-enter` (200 ms, opacidad + `translateY(8px)`): movimiento en la acción más frecuente de la app | Entrada solo-opacidad a 150 ms. Plan 02 |
-| F2 | HIGH | Interruptibilidad / físico | `index.css:71-76,191-192`; `Sheet.tsx:4-5,73-103`; `lib/sheet.ts:14-18` | La entrada del sheet es `keyframes` de 24 px en 220 ms (no interrumpible: el dedo no lo mueve durante la entrada) y la salida es `translateY(100%)` en 200 ms; el backdrop cierra en 150 ms (desincronizado); el arrastre cierra solo por distancia (≥72 px o 18 % de la altura), sin velocidad | Entrada/salida por transición con `@starting-style` desde `translateY(100%)`, 250 ms simétricos, backdrop sincronizado, cierre por velocity > 0,11 px/ms. Plan 03 |
+| F1 | HIGH | Propósito y frecuencia | `index.css:40,259` | Cada cambio de pestaña de navegación reproduce `page-enter` (200 ms, opacidad + `translateY(8px)`): movimiento en la acción más frecuente de la app | Entrada solo-opacidad a 150 ms. Plan 02 |
+| F2 | HIGH | Interruptibilidad / físico | `index.css:71-76,260-261`; `Sheet.tsx:4-5,73-103`; `lib/sheet.ts:14-18` | La entrada del sheet es `keyframes` de 24 px en 220 ms (no interrumpible: el dedo no lo mueve durante la entrada) y la salida es `translateY(100%)` en 200 ms; el backdrop cierra en 150 ms (desincronizado); el arrastre cierra solo por distancia (≥72 px o 18 % de la altura), sin velocidad | Entrada/salida por transición con `@starting-style` desde `translateY(100%)`, 250 ms simétricos, backdrop sincronizado, cierre por velocity > 0,11 px/ms. Plan 03 |
 | F3 | MEDIUM | Físico / feedback | `index.css:45-46,52,62,65,88` | `.icon-button` y `.chip` tienen estado `:active` pero **ninguna `transition`** (salto seco), mientras `.button` transiciona 150 ms. El FAB no tiene animación de aparición al montar | Añadir la misma transición de 150 ms a ambos y un `fab-in` de 150 ms. Plan 01 |
-| F4 | MEDIUM | Accesibilidad | `index.css:196`; `index.html:49-58` | El reduced-motion global fuerza `animation/transition-duration: 1ms !important` en todo: elimina también el feedback de opacidad/color que sí debería quedar. La splash, en cambio, conserva su fade de 250 ms — comportamiento contradictorio entre pantallas | Bloque reducido por selectores: quitar movimiento, conservar opacidad a 150 ms. Plan 04 |
+| F4 | MEDIUM | Accesibilidad | `index.css:265`; `index.html:49-58` | El reduced-motion global fuerza `animation/transition-duration: 1ms !important` en todo: elimina también el feedback de opacidad/color que sí debería quedar. La splash, en cambio, conserva su fade de 250 ms — comportamiento contradictorio entre pantallas | Bloque reducido por selectores: quitar movimiento, conservar opacidad a 150 ms. Plan 04 |
 | F5 | MEDIUM | Cohesión / cambios bruscos | `index.css:45,63,88,153-154`; `DESIGN.md:61` | `DESIGN.md` §4 permite transición de color ≤400 ms en pocos elementos, pero hoy ningún consumidor de `--accent` la tiene salvo la píldora de nav (`:84`). Al cambiar la franja (manual o al cruzar la hora con la app abierta) toda la interfaz salta de color en un frame; igual la barra de presupuesto cambia de color de golpe a mitad de crecer | `background-color` 200 ms en 4 reglas concretas (botón, FAB, chips de Más, barra). Plan 05 |
 | F6 | LOW | Cohesión | `index.css:152-154` | La barra de presupuesto transiciona `transform` al cambiar el valor (correcto), pero el color de estado (`--warning`/`--exceeded`) salta instantáneo | Incluido en el Plan 05 |
-| F7 | MEDIUM | Interruptibilidad / teletransporte | `index.css:183,188-189`; `Toast.tsx:22,37` | El toast entra desde abajo (200 ms) pero **desaparece sin salir**: al cumplirse los 6 s o pulsar `×` se desmonta a opacidad plena | Estado `leaving` con salida de 150 ms por el mismo borde (solo cierre automático y `×`; «Deshacer» sigue inmediato). Plan 06 |
+| F7 | MEDIUM | Interruptibilidad / teletransporte | `index.css:252,257-258`; `Toast.tsx:22,37` | El toast entra desde abajo (200 ms) pero **desaparece sin salir**: al cumplirse los 6 s o pulsar `×` se desmonta a opacidad plena | Estado `leaving` con salida de 150 ms por el mismo borde (solo cierre automático y `×`; «Deshacer» sigue inmediato). Plan 06 |
 | F8 | LOW | Rendimiento / cohesión | `index.html:29,36-37,56`; `lib/splash.ts:5` | `will-change: transform, opacity` permanente en el logo de splash (innecesario: la animación infinita ya lo promueve), transición duplicada dentro del bloque reduced-motion, y la duración de fade de 250 ms vive en dos sitios (`index.html:29` y `SPLASH_FADE_DURATION_MS`) sin referencia cruzada | Limpiar `will-change`, quitar la duplicada y comentar la sincronía con el token. Plan 04 |
 
 ### Detalle Antes / Después / Por qué
@@ -102,7 +104,7 @@ Gate aplicado a cada candidata: frecuencia → propósito → velocidad → func
 | O1 | `Toast.tsx:22` | El toast desaparece de golpe a los 6 s | Evitar un cambio brusco | Ocasional | Salida 150 ms `opacity` + `translateY(8px)`, `var(--ease-out)`, por el mismo borde de entrada → **Plan 06** (es F7) |
 | O2 | `Sheet.tsx` + `lib/sheet.ts` | Entrada por keyframes no interrumpible; cierre solo por distancia | Consistencia espacial + feedback de gesto | Ocasional (cada registro) | Transición simétrica 250 ms con `@starting-style` + velocity > 0,11 px/ms → **Plan 03** (es F2) |
 | O3 | `index.css:47,88,152` | El acento cambia de golpe en toda la UI | Evitar un cambio brusco | Raro (4 cruces/día + manual) | `background-color 200ms var(--ease-out)` en 4 reglas → **Plan 05** (es F5/F6) |
-| O4 | `App.tsx:73` (FAB) | El botón `+` aparece/desaparece sin puente al entrar/salir de Más | Consistencia espacial | Ocasional | `fab-in` 150 ms desde `opacity:0; scale(.92)` → **Plan 01** (es parte de F3) |
+| O4 | `App.tsx:113` (FAB) | El botón `+` aparece/desaparece sin puente al entrar/salir de Más | Consistencia espacial | Ocasional | `fab-in` 150 ms desde `opacity:0; scale(.92)` → **Plan 01** (es parte de F3) |
 
 ### Candidatas rechazadas en el gate
 
@@ -116,16 +118,72 @@ Gate aplicado a cada candidata: frecuencia → propósito → velocidad → func
 
 **Veredicto**: el motion de `main` ya está cerca de lo correcto para un dashboard sobrio — token único, presupuestos de duración sanos, nada de layout animado. Lo que queda es de consistencia, no de cantidad: cerrar los dos momentos que hoy «teletransportan» (salida del toast, cambio de franja), hacer interrumpible la entrada del sheet y unificar el feedback de presión. El plan de mayor leverage es el **03** (sheet: es el gesto central del registro rápido) y el de menor riesgo el **01** (presión).
 
+## Extensión: Tareas + Pomodoro («To do») sobre `main` ya mergeado
+
+- **Consigna del gate en esta pantalla**: el timer en marcha es exposición continua y no admite motion ambiental — mientras corre no se mueve nada en pantalla, ni siquiera un progreso constante (`linear` sería el easing correcto *si* existiera progreso; aquí se rechaza el progreso mismo, ver Rechazados). Marcar una tarea es alta frecuencia: instantáneo, y como mucho presión de 150 ms bajo el dedo.
+- **Recon**: el CSS propio vive en `index.css:183-251` y solo transiciona color/borde a 150 ms (`:204,222,225,238`); cero `@keyframes`, cero `transition: all`, cero propiedades de layout en todo el módulo. El reloj se actualiza con `setInterval` de 1000 ms (`PomodoroTimer.tsx:87-99`), sin `requestAnimationFrame` — cumple `DESIGN.md` §7. `TaskSheet` (`TaskSheet.tsx:116`) y `PomodoroSettingsSheet` (`PomodoroSettingsSheet.tsx:48`) reutilizan el `Sheet` compartido: el Plan 03 les alcanza sin tocarlos. El FAB no se renderiza en To do (`App.tsx:113`, solo Inicio/Finanzas), así que `fab-in` (Plan 01) no le afecta; el engranaje sí es `icon-button` (`PomodoroTimer.tsx:215`) y los chips de modo/filtro/prioridad/fecha son `.chip` general: el Plan 01 los cubre sin tocar componentes.
+
+### Hallazgos nuevos (F9–F13)
+
+| # | Severidad | Categoría (skill) | Lugar | Hallazgo | Fix |
+|---|---|---|---|---|---|
+| F9 | MEDIUM | Físico / feedback | `index.css:46,199,225,238`; `TaskItem.tsx:40-49,79-109`; `PomodoroTimer.tsx:266-273` | Checkbox de completar, botones de fila (llama/lápiz/borrar) y «Desvincular» están fuera del grupo `:active` de la línea 46: no se hunden al pulsarlos, solo cambia su color al soltar. La acción más frecuente de To do responde más seco que un chip | Añadir los tres selectores al grupo `:active` y `transform`/`opacity` 150 ms a sus transiciones (conservando las de color). **Plan 08** |
+| F10 | MEDIUM | Accesibilidad / móvil | `index.css:200,239-240` | Tres `:hover` de color sin gatear (los únicos de la app): en táctil pueden quedar pegados tras el tap y parecer estado activo (en borrar: rojo fijo) | Envolverlos en `@media (hover: hover) and (pointer: fine)`. **Plan 07** (paso 6 nuevo) |
+| F11 | LOW | Cohesión | `index.css:191-194` frente a `:204-205` | El punto de estado (listo/en foco/pausado/completado) cambia de color en un frame; los puntos de ciclo, para el mismo tipo de cambio, funden en 150 ms | `background-color 150ms var(--ease-out)` en la base del punto de estado. **Plan 05** |
+| F12 | LOW | Cohesión / tono | `index.css:236,241,244` (ya transicionan: `:204,222,225`) | Al cambiar la franja, el contador «N pomodoros», el distintivo «Actual» y el icono «Foco del día» saltan de color mientras el resto de acentos de To do ya funde | `color`/`background-color 200ms var(--ease-out)` en esas tres reglas. **Plan 05** |
+| F13 | LOW | Accesibilidad | `PomodoroTimer.tsx:247` (intervalo `:87-99`, etiqueta `:255`) | Los dígitos viven en `aria-live="polite"` y cambian cada segundo en marcha: un lector de pantalla puede anunciar el tiempo sin parar durante el foco | Quitar el `aria-live` de los dígitos y ponerlo en la etiqueta de estado (anuncia una vez al cambiar). **Plan 04** (paso 5 nuevo) |
+
+### Detalle Antes / Después / Por qué
+
+**F9 — Presión en filas.** Antes: el checkbox transiciona `border-color`/`background-color` 150 ms (`index.css:225`) y los botones de fila solo `color` 150 ms (`:238`), pero ninguno está en `:active` (`:46`) ni transiciona `transform`; «Desvincular» (`:199`) no transiciona nada. Después: los tres entran en el grupo `translateY(1px) scale(.98)` con `transform`/`opacity` 150 ms en sus listas existentes. Por qué: es el mismo arreglo del Plan 01 aplicado a los únicos controles que quedaban fuera; el check, el tachado y el intercambio con «Actual» siguen siendo instantáneos al soltar, así que marcar tareas no pierde velocidad — solo deja de ser un salto seco bajo el dedo. Se ejecuta segundo, justo tras el Plan 01 y antes que el 04, para que el bloque reducido nazca ya con estos selectores.
+
+**F10 — Hover sin gatear.** Antes: `.pomodoro-hero__task-detach:hover` (`index.css:200`), `.task-item__action-btn:hover` (`:239`) y `--delete:hover` (`:240`) aplican a cualquier puntero; la auditoría original afirmaba «cero `:hover` en main», ya falso tras el merge. Después: las tres reglas, con sus mismos colores, dentro de `@media (hover: hover) and (pointer: fine)`. Por qué: en iPhone el tap dispara un hover falso que se queda pegado hasta tocar otra cosa; en escritorio el hover sí es señal útil y se conserva. Va en el Plan 07, que es el plan de baseline móvil y ya prohíbe hover sin gatear.
+
+**F11/F12 — Color de estado y de tono en To do.** Antes: el punto de estado (`index.css:191-194`) no declara transición y salta entre `--color-muted`/acento/ámbar/verde; el distintivo «Actual» (`:241`), el contador de pomodoros (`:236`) y el icono de foco (`:244`) tampoco transicionan al cambiar `--accent`. Después: punto de estado con `background-color` 150 ms (el valor de los puntos de ciclo, su ejemplar) y los otros tres a 200 ms del Plan 05. Por qué: el cambio de estado ocurre al iniciar/pausar/completar (acciones del usuario o el momento de la campanada) y el de tono 4 veces/día; fundir solo el color en 150–200 ms cierra el hueco sin crear movimiento: el punto queda quieto en marcha, sin pulso.
+
+**F13 — `aria-live` del reloj.** Antes: cada tick de 1 s (`PomodoroTimer.tsx:87-99`) muta el texto dentro de un `aria-live="polite"` (`:247`). Después: los dígitos sin live region (se pueden leer yendo a ellos) y `aria-live="polite"` en la etiqueta de estado (`:255`), que solo cambia al actuar o al completar el Pomodoro. Por qué: es el equivalente accesible del timer tranquilo en pantalla — nada debe interrumpir durante el foco, ni visual ni sonoramente por voz.
+
+### Superficies nuevas revisadas y **correctas** (sin hallazgo)
+
+- **El timer en marcha no se mueve**: dígitos tabulares (`index.css:189`) que solo cambian de texto 1 vez/s, sin transición ni animación; punto de estado estático en su color; chips de modo estáticos; puntos de ciclo estáticos hasta completar un Pomodoro (entonces funden color en 150 ms, `index.css:204`). Nada de esto se toca en ningún plan.
+- **Lista instantánea al actuar**: marcar/desmarcar quita la fila del filtro al momento (`TaskList.tsx:33-35`, recarga en `TasksPage.tsx:99-103`), igual que borrar y que crear; cambiar Pendientes↔Completadas (`TaskList.tsx:60-72`) intercambia la lista sin crossfade. Correcto por frecuencia, como las pestañas de Finanzas.
+- **Check, tachado y «Actual» instantáneos**: el icono `Check` aparece sin entrada (`TaskItem.tsx:48`), el `line-through` salta sin transición (`index.css:224`) y el distintivo «Actual» intercambia con el botón de llama al instante (`TaskItem.tsx:73-89`). La confirmación debe ser inmediata al soltar.
+- **Fila actual sin salto de layout**: `.task-item--current` (`index.css:223`) sangra el fondo con `margin: -.5rem` + `padding: .5rem`, así que el contenido no se desplaza al entrar/salir de «actual» y el fondo funde en 150 ms (`:222`). Correcto tal cual, sin animar `margin`/`padding`.
+- **Intercambio de controles del Pomodoro instantáneo** (`PomodoroTimer.tsx:305-360`): iniciar/pausar/reanudar/reiniciar/saltar cambian de botón y de etiqueta sin entrada animada. En una sesión se pulsa varias veces; instantáneo es legible y no retrasa.
+- **Chips de modo, filtro, prioridad y fecha con color instantáneo** (`.chip--selected`, `index.css:63`): el Plan 01 les pone presión (`transform`/`opacity`), el color sigue al instante a propósito — la misma frontera que ya fija el Plan 05 para el registro rápido.
+- **Confirmación nativa al borrar** (`TaskItem.tsx:31-35`) y **toggles nativos** en ambos sheets (`TaskSheet.tsx:205-216`, `PomodoroSettingsSheet.tsx:111-122`): sin animación propia, correcto para acciones ocasionales/destructivas.
+- **Rendimiento**: en todo el módulo no hay `transition: all`, ni `width`/`height`/`margin`/`box-shadow` animados, ni `scale(0)`, ni blur de fondo, ni loops de `requestAnimationFrame` de motion. El único `setInterval` es el del reloj (1 s).
+
+## Oportunidades en To do (find-animation-opportunities)
+
+| # | Lugar | Hoy | Propósito | Frecuencia | Movimiento sugerido |
+|---|---|---|---|---|---|
+| O5 | `index.css:225,238` (checkbox y botones de fila) | Sin feedback de presión: solo cambia el color al soltar | Feedback | Decenas/día (revisión de lista) | Hundimiento `translateY(1px) scale(.98)` con `transform`/`opacity` 150 ms `var(--ease-out)` → **Plan 08** (es F9) |
+| O6 | `index.css:191-194` (punto de estado) | El color de estado salta en un frame | Evitar un cambio brusco | Ocasional (iniciar/pausar/completar) | `background-color 150ms var(--ease-out)` en la regla base → **Plan 05** (es F11) |
+
+### Candidatas rechazadas en el gate (To do)
+
+- **Barra o anillo de progreso del Pomodoro a velocidad constante (`linear`)** — **Rechazada: función.** El easing `linear` es el correcto para movimiento constante, pero aquí se rechaza el movimiento constante mismo: durante el foco nada debe moverse en la periferia; el texto que baja cada segundo ya dice el tiempo restante sin pedir atención.
+- **Punto de estado pulsante mientras corre** — **Rechazada: exposición continua.** Sería una animación infinita en pantalla de trabajo (`DESIGN.md` §7 solo la tolera en la splash de carga) y distraería justo en el foco.
+- **Flip o roll de dígitos cada segundo** — **Rechazada: función.** Son cifras que se leen de pasada; animarlas 1 vez/s es movimiento ambiental continuo sin información nueva.
+- **Fila que sale animada (FLIP/slide) al completar una tarea** — **Rechazada: frecuencia.** Marcar es acción de alta frecuencia: la fila debe irse al instante; animar la salida movería los objetivos táctiles de 44 px bajo el dedo y retrasaría el siguiente marcado.
+- **Check que se «dibuja» o hace pop al completar** — **Rechazada: frecuencia + identidad.** Decenas de veces/día: el trazo demoraría la confirmación; además `stroke-dashoffset` queda fuera del «solo `transform`/`opacity`» de `DESIGN.md` §7, y el pop contradice el tono sobrio.
+- **Stagger de entrada o crossfade de la lista al filtrar/montar** — **Rechazada: frecuencia.** Revisar Pendientes/Completadas es el pan diario de esta pantalla; instantáneo, como las pestañas de Finanzas ya aprobadas arriba.
+- **Entrada animada de los controles al cambiar de estado** (montar Pausar/Saltar, etc.) — **Rechazada: frecuencia dentro de la sesión.** Pausar y reanudar varias veces por foco: el intercambio seco con su etiqueta es más rápido de leer que cualquier fundido.
+- **Celebración al completar un Pomodoro** (escala, confeti, brillo) — **Rechazada: función + identidad.** Al terminar suena la campanada y el estado ya dice «Completado» con el punto en verde y el ciclo relleno; celebrar en la pantalla de foco rompería la calma que la propia pantalla existe para dar.
+
+**Veredicto de la extensión**: To do venía casi limpio de origen — el timer ya respeta el «texto 1/s, sin rAF» de `DESIGN.md` §7 y la lista ya es instantánea donde debe serlo. Lo que queda es llevar a esta pantalla las tres consistencias que el resto de la app ya tenía decididas: presión (Plan 08), color de estado/tono (Plan 05) y hover solo con ratón fino (Plan 07), más el `aria-live` que delataba al reloj cada segundo (Plan 04). Ningún plan nuevo anima el timer en marcha ni la salida de filas.
+
 ## Capa móvil nativa (mobile-native) — detección, sin arreglos en esta sesión
 
-Verificado desde código — **correcto, no tocar**:
+Verificado desde código — **correcto, no tocar**, salvo la fila de `:hover`:
 
 | Chequeo | Evidencia |
 |---|---|
-| Sin `:hover` que quede pegado tras el tap | Cero reglas `:hover` en `src/styles/index.css` de `main` (solo `:active` y `:focus-visible`) |
-| Sin `100vh` | Se usa `100dvh` (`index.css:27,35,39,193`) y `82dvh` en el sheet (`:72`) |
+| Prácticamente sin `:hover` que quede pegado tras el tap | Solo tres reglas `:hover` de color, todas de To do y **sin gatear**: `.pomodoro-hero__task-detach:hover` (`index.css:200`), `.task-item__action-btn:hover` y `--delete:hover` (`:239-240`) → es F10; el Plan 07 las envuelve en `@media (hover: hover) and (pointer: fine)`. El resto de la app no tiene `:hover` (solo `:active` y `:focus-visible`) |
+| Sin `100vh` | Se usa `100dvh` (`index.css:27,35,39,262`) y `82dvh` en el sheet (`:72`) |
 | Sin zoom de iOS al enfocar | Todo input/select usa `.input` con `font-size: 16px` (`index.css:59`; componentes en `Input.tsx:7`, `BudgetSection.tsx:61`, `FinancePage.tsx:157,190`, `MovementsSection.tsx:76-77,121`) |
-| `viewport-fit=cover` + safe areas principales | `index.html:5`; `.main` (`index.css:39`), bottom-nav (`:79`), FAB (`:88`), sheet (`:72`) y toast inferior (`:183,195`) suman `env(safe-area-inset-*)` |
+| `viewport-fit=cover` + safe areas principales | `index.html:5`; `.main` (`index.css:39`), bottom-nav (`:79`), FAB (`:88`), sheet (`:72`) y toast inferior (`:252,264`) suman `env(safe-area-inset-*)` |
 | Zoom no desactivado | El meta viewport no lleva `maximum-scale` ni `user-scalable=no` (`index.html:5`) |
 | `theme-color` único | `#050505` (`index.html:6`, `vite.config.ts:18`) — correcto porque la app es oscura siempre; no hay esquema claro que atender |
 
@@ -137,26 +195,14 @@ Huecos detectados (se listan; el arreglo queda como **Plan 07**, no ejecutado aq
 | M2 | Sin `user-select: none` ni `-webkit-touch-callout: none` en controles | No existe en `index.css` | Mantener pulsado un chip/etiqueta de nav puede seleccionar texto o abrir el callout de iOS — se siente «web» |
 | M3 | Sin `overscroll-behavior: none` en `html`/`body` | Solo en `.sheet` (`index.css:72`) | Pull-to-refresh y rubber-band de la página en una app con scroll propio; el sheet ya está contenido y con fondo bloqueado (`Sheet.tsx:28-55`) |
 | M4 | Flash de tap cubierto solo en `button, input` | `index.css:31` | Los `<select>` del registro quedan sin `-webkit-tap-highlight-color: transparent`; conviene moverlo a un único punto global |
-| M5 | Toast con laterales fijos de 1rem | `index.css:183` | En landscape del iPhone, el inset lateral (~47 px) supera 1rem y el toast puede quedar bajo la zona del notch/Dynamic Island |
+| M5 | Toast con laterales fijos de 1rem | `index.css:252` | En landscape del iPhone, el inset lateral (~47 px) supera 1rem y el toast puede quedar bajo la zona del notch/Dynamic Island |
 
 Requieren iPhone real (no emulador): verificar M1–M5 tras el Plan 07, el comportamiento del sheet con el teclado numérico abierto (`autoFocus` en `FinancePage.tsx:157` + sheet animándose) y si `dvh` se comporta al aparecer el teclado. Nada de esto se da por bueno desde escritorio.
 
-## Solape con la rama `Pomodoro` (sin mergear)
+## Rama `Pomodoro`: ya incluida en `main`
 
-La rama cambió 22 archivos respecto a `main` (`git diff --name-only main...Pomodoro`). Para cada plan:
-
-| Plan | Archivos que toca | ¿Los cambia `Pomodoro`? | Nota de merge |
-|---|---|---|---|
-| 01 Presión/FAB | `src/styles/index.css` (52, 62, 88, 196) | Sí, el mismo archivo | Las líneas 52/62/88/196 están idénticas en ambas ramas; el diff de la rama toca `:79` (3→4 columnas) y añade CSS de tareas al final. Conflicto textual improbable, pero al mergear revisar `:193` (media query que en la rama suma columnas de tareas) |
-| 02 Página | `src/styles/index.css` (40, 190) | Sí, el mismo archivo | Líneas 40/190 idénticas en ambas ramas. Bajo riesgo |
-| 03 Sheet | `index.css` (71-76, 191-192), `Sheet.tsx`, `lib/sheet.ts`, `lib/sheet.test.ts` | `Sheet.tsx`/`sheet.ts` **no**; `index.css` sí (zonas distintas) | Riesgo bajo. Ojo: en la rama, `PomodoroSettingsSheet` presumiblemente reutiliza `Sheet` — la velocity simétrica le beneficia sin tocarlo |
-| 04 Reduced-motion/splash | `index.css` (196), `index.html` | `index.html` no; `index.css` sí (otras zonas) | La rama añade en `PomodoroTimer`/`TaskItem` transiciones propias **y un `:hover` sin gatear** (`.task-item__action-btn:hover`): fuera del alcance de esta auditoría, pero al mergear conviene gatearlo; los selectores del Plan 04 no cubren esas clases nuevas |
-| 05 Color tono/presupuesto | `index.css` (45, 88, 93, 152) | Sí, el mismo archivo | Líneas idénticas en ambas ramas. Bajo riesgo |
-| 06 Toast | `index.css` (183, 187+), `Toast.tsx` | `Toast.tsx` no; `index.css` sí (otras zonas) | Bajo riesgo |
-| 07 Baseline móvil | `index.css` (19, 26-31, 183) | Sí, el mismo archivo | Líneas idénticas en ambas ramas. Bajo riesgo |
-
-Regla práctica: ejecutar los planes sobre `main` y mergear después, o ejecutar sobre `Pomodoro` reusando los planes tal cual (los fragmentos «antes» fueron verificados iguales en ambas ramas salvo lo anotado). En cualquier caso, un solo archivo compartido (`index.css`) concentra el riesgo: hacer los planes de uno en uno, con commit por plan.
+El merge (`982dae5`, PR #1) entró antes de la extensión: `main` @ `4a94681` contiene Tareas + Pomodoro (4A–4D) y está sincronizado con `origin/main`. No queda solape que gestionar: la extensión de arriba audita ese código ya mergeado y los planes 01–07 se reescribieron contra las líneas actuales de `src/styles/index.css` (265 líneas; el CSS de To do empujó toast/keyframes/reduced-motion al final del archivo). Sigue concentrándose el riesgo en ese único archivo: un plan por sesión, con commit por plan.
 
 ## Orden recomendado
 
-01 → 02 → 03 → 04 → 05 → 06 → 07 (tabla en `docs/animations/plans/README.md`). El 07 es independiente y puede adelantarse antes de la próxima ronda de pruebas en iPhone. El siguiente paso es ejecutar el **Plan 01**.
+01 → 08 → 02 → 03 → 04 → 05 → 06 → 07 (tabla en `docs/animations/plans/README.md`). El 08 es nuevo y continúa el tema de presión del 01 sobre las filas de tareas. El 07 es independiente y puede adelantarse antes de la próxima ronda de pruebas en iPhone. El siguiente paso es ejecutar el **Plan 01**.
