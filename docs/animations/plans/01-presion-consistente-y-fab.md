@@ -1,6 +1,6 @@
 # 01 — Unificar el feedback de presión y dar entrada al FAB
 
-- **Status**: TODO
+- **Status**: DONE
 - **Commit**: 4a94681
 - **Severity**: MEDIUM
 - **Category**: 3. Physicality & origin (feedback de presión inconsistente)
