@@ -1,6 +1,6 @@
 # 03 — Sheet: entrada y salida simétricas e interrumpibles, cierre por velocidad
 
-- **Status**: TODO
+- **Status**: DONE
 - **Commit**: 4a94681
 - **Severity**: HIGH
 - **Category**: 4. Interruptibility (+ 3. Physicality & origin)

@@ -6,13 +6,17 @@ export function sheetDragThreshold(sheetHeightPx: number): number {
   return Math.max(72, Math.round(sheetHeightPx * 0.18))
 }
 
+/** Velocidad mínima de bajada (px/ms) para cerrar con un flick aunque no se alcance el umbral de distancia. */
+export const SHEET_FLICK_VELOCITY_PX_PER_MS = 0.11
+
 /**
  * Decide qué hacer al soltar la muesca del sheet.
- * Sin movimiento real es un toque (cerrar); con movimiento se cierra solo
- * si se superó el umbral hacia abajo; en otro caso vuelve a su sitio.
+ * Sin movimiento real es un toque (cerrar); con movimiento se cierra si se
+ * superó el umbral hacia abajo o si la bajada fue un flick rápido; en otro
+ * caso vuelve a su sitio. Un flick hacia arriba nunca cierra.
  */
-export function resolveSheetDrag(deltaYPx: number, moved: boolean, thresholdPx: number): SheetDragResult {
+export function resolveSheetDrag(deltaYPx: number, moved: boolean, thresholdPx: number, velocityPxPerMs = 0): SheetDragResult {
   if (!moved) return 'tap'
-  if (deltaYPx >= thresholdPx) return 'close'
+  if (deltaYPx >= thresholdPx || (deltaYPx > 0 && velocityPxPerMs > SHEET_FLICK_VELOCITY_PX_PER_MS)) return 'close'
   return 'revert'
 }

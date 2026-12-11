@@ -14,6 +14,18 @@ describe('sheet drag to close', () => {
     expect(resolveSheetDrag(-30, true, 90)).toBe('revert')
   })
 
+  it('closes on a fast downward flick short of the threshold', () => {
+    expect(resolveSheetDrag(40, true, 90, 0.5)).toBe('close')
+  })
+
+  it('reverts on a slow short drag below the flick velocity', () => {
+    expect(resolveSheetDrag(40, true, 90, 0.05)).toBe('revert')
+  })
+
+  it('never closes on a fast upward flick', () => {
+    expect(resolveSheetDrag(-10, true, 90, 0.5)).toBe('revert')
+  })
+
   it('treats a still pointer as a tap on the notch', () => {
     expect(resolveSheetDrag(0, false, 90)).toBe('tap')
     expect(resolveSheetDrag(2, false, 90)).toBe('tap')
