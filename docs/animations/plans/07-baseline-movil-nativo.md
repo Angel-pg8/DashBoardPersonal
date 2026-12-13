@@ -1,6 +1,6 @@
 # 07 — Baseline móvil nativo (tap highlight, touch-action, overscroll, selección)
 
-- **Status**: TODO
+- **Status**: DONE
 - **Commit**: 4a94681
 - **Severity**: LOW (para la sensación de animación) / MEDIUM (para la sensación nativa en iPhone)
 - **Category**: Capa móvil (mobile-native) — detección hecha en `docs/animations/AUDIT.md` §Capa móvil nativa; este plan ejecuta los arreglos en una sesión futura

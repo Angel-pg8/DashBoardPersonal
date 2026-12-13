@@ -16,20 +16,21 @@
   --font-sans: 'Inter Variable', Inter, ui-sans-serif, system-ui, sans-serif;
 }
 
-:root { font-family: var(--font-sans); color: var(--color-soft); background: var(--color-black); font-synthesis: none; }
+:root { font-family: var(--font-sans); color: var(--color-soft); background: var(--color-black); font-synthesis: none; -webkit-tap-highlight-color: transparent; }
 :root[data-tone='morning'] { --accent: #f2c879; --accent-soft: color-mix(in srgb, #f2c879 16%, transparent); }
 :root[data-tone='day'] { --accent: #7cc4e8; --accent-soft: color-mix(in srgb, #7cc4e8 16%, transparent); }
 :root[data-tone='dusk'] { --accent: #f0956b; --accent-soft: color-mix(in srgb, #f0956b 16%, transparent); }
 :root[data-tone='night'] { --accent: #9db4e6; --accent-soft: color-mix(in srgb, #9db4e6 16%, transparent); }
 
 * { box-sizing: border-box; }
-html { min-height: 100%; background: var(--color-black); }
-body { min-width: 320px; min-height: 100dvh; margin: 0; background: linear-gradient(155deg, var(--color-black), var(--color-charcoal), var(--color-black)); }
+html { min-height: 100%; background: var(--color-black); overscroll-behavior: none; }
+body { min-width: 320px; min-height: 100dvh; margin: 0; background: linear-gradient(155deg, var(--color-black), var(--color-charcoal), var(--color-black)); overscroll-behavior: none; }
 button, input, select, textarea { font: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: .5; }
-button, input { -webkit-tap-highlight-color: transparent; }
 button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+button, a, [role="button"] { touch-action: manipulation; }
+button, [role="button"], .sheet__handle { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 ::selection { color: var(--color-black); background: var(--accent); }
 
 .app-shell { min-height: 100dvh; }
@@ -201,7 +202,9 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .pomodoro-hero__task-label { color: var(--color-muted); font-size: .8125rem; }
 .pomodoro-hero__task-name { color: var(--color-soft); font-weight: 700; flex: 1 1 auto; }
 .pomodoro-hero__task-detach { min-height: 44px; padding: 0 .5rem; border: 0; background: transparent; color: var(--color-muted); font-size: .8125rem; text-decoration: underline; cursor: pointer; transition: transform 150ms var(--ease-out), opacity 150ms var(--ease-out), color 150ms var(--ease-out); }
-.pomodoro-hero__task-detach:hover { color: var(--color-soft); }
+@media (hover: hover) and (pointer: fine) {
+  .pomodoro-hero__task-detach:hover { color: var(--color-soft); }
+}
 .pomodoro-hero__task-empty { margin: 0; color: var(--color-muted); font-size: .875rem; }
 .pomodoro-hero__cycles { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
 .pomodoro-hero__cycle-dots { display: flex; gap: .4rem; }
@@ -240,8 +243,10 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .task-item__badge--pomodoro { color: var(--accent); transition: color 200ms var(--ease-out); }
 .task-item__actions { display: flex; align-items: center; gap: .25rem; margin-left: auto; flex-shrink: 0; }
 .task-item__action-btn { display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--color-muted); border-radius: 8px; cursor: pointer; transition: color 150ms var(--ease-out), transform 150ms var(--ease-out), opacity 150ms var(--ease-out); }
-.task-item__action-btn:hover { color: var(--color-soft); }
-.task-item__action-btn--delete:hover { color: var(--color-expense); }
+@media (hover: hover) and (pointer: fine) {
+  .task-item__action-btn:hover { color: var(--color-soft); }
+  .task-item__action-btn--delete:hover { color: var(--color-expense); }
+}
 .task-item__current-badge { display: inline-flex; align-items: center; padding: .25rem .55rem; border-radius: 999px; background: var(--accent); color: var(--color-black); font-size: .75rem; font-weight: 750; transition: background-color 200ms var(--ease-out); }
 .current-task-card { padding: 1.25rem; display: grid; gap: .75rem; margin-top: 1.5rem; margin-bottom: 2rem; }
 .current-task-card__header { display: flex; align-items: center; gap: .5rem; }
@@ -253,7 +258,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .current-task-card__empty { margin: 0; color: var(--color-muted); font-size: .9375rem; line-height: 1.5; }
 .current-task-card__action { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; margin-top: .5rem; justify-self: start; }
 .tasks-page__columns { display: grid; gap: 1.5rem; }
-.toast { position: fixed; z-index: 30; right: 1rem; bottom: calc(5.4rem + env(safe-area-inset-bottom)); left: 1rem; display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .8rem 1rem; border: 1px solid var(--color-line); border-radius: 10px; color: var(--color-soft); background: var(--color-graphite); font-size: .875rem; overflow: hidden; animation: toast-in 200ms var(--ease-out); transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out); }
+.toast { position: fixed; z-index: 30; right: max(1rem, env(safe-area-inset-right)); bottom: calc(5.4rem + env(safe-area-inset-bottom)); left: max(1rem, env(safe-area-inset-left)); display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .8rem 1rem; border: 1px solid var(--color-line); border-radius: 10px; color: var(--color-soft); background: var(--color-graphite); font-size: .875rem; overflow: hidden; animation: toast-in 200ms var(--ease-out); transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out); }
 .toast button { min-height: 44px; padding: 0 .375rem; border: 0; color: var(--accent); background: transparent; font-weight: 750; }
 .toast button:last-of-type { color: var(--color-soft); font-size: 1.15rem; }
 .toast__progress { position: absolute; right: 0; bottom: 0; left: 0; height: 2px; background: var(--accent); transform-origin: left center; animation: toast-progress 6s linear forwards; }
