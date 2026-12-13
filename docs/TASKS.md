@@ -48,6 +48,24 @@ Si Codex se queda sin cuota a mitad de fase, el siguiente bloque sin marcar pued
 - [ ] Exportar movimientos a CSV.
 **Aceptación:** funciona sin internet; los recurrentes no se duplican; pruebas, lint y build pasan.
 
+## Fase 2C — Finanzas: "Me deben" y transferencias visibles
+
+### 2C-1 Transferir entre cuentas (la lógica ya existe)
+- [ ] Botón "Transferir" visible en Cuentas, que abra el registro rápido con "Transferencia" preseleccionada.
+- [ ] Verificar que en Movimientos se vea como "Transferencia", con origen → destino, monto, fecha y color neutro.
+- [ ] Verificar que al editar o borrar una transferencia se actualicen ambas cuentas.
+**Aceptación:** se llega a transferir desde Cuentas en un toque; no cambia ingresos, gastos, presupuesto ni saldo total.
+
+### 2C-2 Me deben
+- [ ] Registrar un préstamo o un pago que no me correspondía: monto, quién me debe, cuenta, fecha y nota opcional.
+- [ ] Se descuenta de la cuenta elegida y cuenta como gasto en la categoría "Prestado", incluido el presupuesto total.
+- [ ] Sección "Me deben" en Finanzas con el total pendiente siempre visible y, por deuda, quién, cuánto falta, desde cuándo y nota.
+- [ ] Abonos parciales o totales, eligiendo la cuenta que recibe. No cuentan como ingreso: reducen el gasto del periodo en que se prestó.
+- [ ] Cada préstamo y abono queda registrado en Movimientos; editar o borrar recalcula saldo y pendiente.
+- [ ] Migración de Dexie sin perder datos, con campos de sincronización (`updatedAt`, `deletedAt`, `synced`).
+- [ ] Pruebas de saldo, gasto del periodo, abonos parciales, abonos en otro mes y borrado.
+**Aceptación:** funciona sin internet; no se puede abonar más de lo pendiente; `test`, `lint` y `build` pasan.
+
 ## Fase 3 — Sincronización
 - [ ] Proyecto Supabase, tablas y reglas de seguridad por usuario (RLS).
 - [ ] Login.
