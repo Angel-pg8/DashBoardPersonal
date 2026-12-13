@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { BottomNav, type AppRoute, SideNav } from './components/ui/Navigation'
 import { Card } from './components/ui/Card'
 import { Chip } from './components/ui/Chip'
@@ -8,6 +8,8 @@ import { SummarySection } from './features/finance/SummarySection'
 import { CurrentTaskCard } from './features/tasks/CurrentTaskCard'
 import { resolveTone, type TonePreference } from './lib/tone'
 import { FinancePage } from './features/finance/FinancePage'
+import { QuickEntrySheet } from './features/finance/QuickEntrySheet'
+import { Toast } from './components/ui/Toast'
 import { TasksPage } from './features/tasks/TasksPage'
 import { getCurrentTask } from './lib/tasks'
 
@@ -32,7 +34,7 @@ function localDate(): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 }
 
-function HomePage({ onFinance, onQuickEntry, onGoToTodo, periodStartDay }: { onFinance: () => void; onQuickEntry: () => void; onGoToTodo: () => void; periodStartDay: number }) {
+function HomePage({ onFinance, onQuickEntry, onGoToTodo, periodStartDay, refreshKey }: { onFinance: () => void; onQuickEntry: () => void; onGoToTodo: () => void; periodStartDay: number; refreshKey: number }) {
   const [accounts, setAccounts] = useState<Account[]>([])
   const [budgets, setBudgets] = useState<Budget[]>([])
   const [categories, setCategories] = useState<Category[]>([])
@@ -56,7 +58,7 @@ function HomePage({ onFinance, onQuickEntry, onGoToTodo, periodStartDay }: { onF
       setTasks(nextTasks)
       setSessions(nextSessions)
     })
-  }, [])
+  }, [refreshKey])
 
   const currentTask = getCurrentTask(tasks)
   const today = localDate()
@@ -83,9 +85,23 @@ export default function App() {
   const [route, setRoute] = useState<AppRoute>('home')
   const [preference, setPreference] = useState<TonePreference>(readPreference)
   const [quickOpen, setQuickOpen] = useState(false)
-  /** A dónde aterriza al cerrar el registro rápido: el origen, salvo que se haya usado "Guardar y añadir otro". */
-  const [quickReturn, setQuickReturn] = useState<'home' | 'finance'>('home')
+  /** Sube tras guardar un movimiento: recarga Inicio/Finanzas y los datos del formulario sin remontar pantallas. */
+  const [refreshKey, setRefreshKey] = useState(0)
+  const [quickAccounts, setQuickAccounts] = useState<Account[]>([])
+  const [quickCategories, setQuickCategories] = useState<Category[]>([])
+  const [quickTransactions, setQuickTransactions] = useState<Transaction[]>([])
+  const [toast, setToast] = useState<{ id: string; transactionId?: string; message: string; action?: 'delete' | 'restore' } | null>(null)
   const [periodStartDay, setPeriodStartDay] = useState(readFinancePeriodStartDay)
+
+  useEffect(() => {
+    void Promise.all([db.accounts.toArray(), db.categories.toArray(), db.transactions.toArray()]).then(([nextAccounts, nextCategories, nextTransactions]) => {
+      setQuickAccounts(nextAccounts)
+      setQuickCategories(nextCategories)
+      setQuickTransactions(nextTransactions)
+    })
+  }, [refreshKey])
+
+  const activeQuickAccounts = useMemo(() => quickAccounts.filter((account) => account.deletedAt === undefined && !account.archived).sort((left, right) => left.name.localeCompare(right.name)), [quickAccounts])
 
   useEffect(() => {
     const applyTone = () => { document.documentElement.dataset.tone = resolveTone(preference) }
@@ -98,17 +114,25 @@ export default function App() {
 
   const updatePreference = (next: TonePreference) => { localStorage.setItem(preferenceKey, next); setPreference(next) }
   const updatePeriodStartDay = (day: number) => { localStorage.setItem(financePeriodStartDayKey, String(day)); setPeriodStartDay(day) }
-  const openQuickEntry = () => { setQuickReturn(route === 'finance' ? 'finance' : 'home'); setRoute('finance'); setQuickOpen(true) }
-  const changeQuickOpen = (open: boolean) => { setQuickOpen(open); if (!open) setRoute(quickReturn) }
-  const onQuickSaved = (keepOpen: boolean) => { if (keepOpen) setQuickReturn('finance') }
+  const openQuickEntry = () => setQuickOpen(true)
+  const handleQuickSaved = async (transactionId: string, message: string): Promise<void> => {
+    setToast({ id: transactionId, transactionId, message, action: 'delete' })
+    setRefreshKey((current) => current + 1)
+  }
+  const undoToast = async (): Promise<void> => {
+    if (!toast?.transactionId || !toast.action) return
+    await db.transactions.update(toast.transactionId, { deletedAt: toast.action === 'delete' ? new Date().toISOString() : undefined, updatedAt: new Date().toISOString(), synced: false })
+    setToast(null)
+    setRefreshKey((current) => current + 1)
+  }
 
   const page =
-    route === 'home' ? <HomePage onFinance={() => setRoute('finance')} onQuickEntry={openQuickEntry} onGoToTodo={() => setRoute('todo')} periodStartDay={periodStartDay} /> :
-    route === 'finance' ? <FinancePage quickOpen={quickOpen} onQuickOpenChange={changeQuickOpen} onQuickSaved={onQuickSaved} periodStartDay={periodStartDay} onPeriodStartDayChange={updatePeriodStartDay} /> :
+    route === 'home' ? <HomePage onFinance={() => setRoute('finance')} onQuickEntry={openQuickEntry} onGoToTodo={() => setRoute('todo')} periodStartDay={periodStartDay} refreshKey={refreshKey} /> :
+    route === 'finance' ? <FinancePage onQuickEntry={openQuickEntry} refreshKey={refreshKey} periodStartDay={periodStartDay} onPeriodStartDayChange={updatePeriodStartDay} onToast={(nextToast) => setToast(nextToast)} /> :
     route === 'todo' ? <TasksPage /> :
     <MorePage preference={preference} setPreference={updatePreference} />
 
   const logoSrc = `${import.meta.env.BASE_URL}logo-white.svg`
 
-  return <div className="app-shell"><aside className="side-rail"><div className="brand"><img src={logoSrc} alt="" aria-hidden="true" className="brand__logo" width={30} height={30} />Ángel</div><SideNav route={route} onNavigate={setRoute} /></aside><main className="main"><div className="mobile-brand brand"><img src={logoSrc} alt="" aria-hidden="true" className="brand__logo" width={30} height={30} />Ángel</div>{page}</main>{(route === 'home' || route === 'finance') && <button type="button" className="fab" aria-label="Agregar gasto" onClick={openQuickEntry}><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 3.5v15M3.5 11h15" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" /></svg></button>}<BottomNav route={route} onNavigate={setRoute} /></div>
+  return <div className="app-shell"><aside className="side-rail"><div className="brand"><img src={logoSrc} alt="" aria-hidden="true" className="brand__logo" width={30} height={30} />Ángel</div><SideNav route={route} onNavigate={setRoute} /></aside><main className="main"><div className="mobile-brand brand"><img src={logoSrc} alt="" aria-hidden="true" className="brand__logo" width={30} height={30} />Ángel</div>{page}</main><QuickEntrySheet open={quickOpen} accounts={activeQuickAccounts} categories={quickCategories} transactions={quickTransactions} onClose={() => setQuickOpen(false)} onSaved={handleQuickSaved} />{toast && <Toast key={toast.id} message={toast.message} actionLabel={toast.action ? 'Deshacer' : undefined} onAction={toast.action ? () => void undoToast() : undefined} onDismiss={() => setToast(null)} />}{(route === 'home' || route === 'finance') && <button type="button" className="fab" aria-label="Agregar gasto" onClick={openQuickEntry}><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 3.5v15M3.5 11h15" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" /></svg></button>}<BottomNav route={route} onNavigate={setRoute} /></div>
 }

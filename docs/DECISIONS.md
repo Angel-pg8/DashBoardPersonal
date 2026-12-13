@@ -55,3 +55,10 @@
 - El feedback sonoro al concluir sesiones de foco o descanso es sintético, generado en código mediante **Web Audio API** (0 KB, sin descargas, sin dependencias, 100% offline).
 - Transición al descanso configurable: inicio manual por defecto para no correr el descanso si el usuario no está frente al dispositivo, con opción `autoStartBreaks: true` configurable desde el engranaje.
 - Suspensión de audio en iOS Safari con pantalla apagada: aceptada para la v1 (el temporizador se utilizará sobre todo en PC y en celular con pantalla encendida o tiempo de espera indefinido). El evento `visibilitychange` actualiza el reloj de inmediato al volver a la app.
+
+## Registro rápido sobre la pantalla actual (13-dic) — sustituye la decisión de "Pulido visual móvil" sobre el comportamiento tras guardar
+
+- El sheet de registro rápido se abre **sobre la pantalla actual** (Inicio o Finanzas) sin navegar: el estado del sheet y el formulario viven en `App` (`QuickEntrySheet` montado en la raíz), no dentro de `FinancePage`. Al abrir, cerrar o guardar ya no hay cambio de ruta, remontado de pantallas ni salto de scroll.
+- "Guardar gasto" cierra el sheet con la **misma animación de salida** que la ×, el fondo o la muesca (cierre programático del `Sheet` vía `SheetHandle.close()`), y la app se queda en la pantalla de origen. "Guardar y añadir otro" deja el sheet abierto sobre la pantalla actual conservando tipo, cuenta y fecha, con el monto enfocado.
+- El toast con «Deshacer» es único y vive en `App`: se ve también guardando desde Inicio (desaparece el tradeoff documentado el 13-nov). Los avisos de Movimientos y Presupuesto pasan por el mismo toast (`onToast` de `FinancePage`).
+- Sin elevar los datos de Finanzas a `App`: esta solo carga cuentas/categorías/movimientos para el formulario y sube una clave de refresco (`refreshKey`) tras guardar/deshacer; Inicio y Finanzas recargan con ella sin remontar. Al cerrar, el formulario se restablece (gasto, hoy) para que la próxima apertura no herede tipo ni fecha del uso anterior.

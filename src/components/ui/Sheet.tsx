@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type MutableRefObject, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type CSSProperties, type MutableRefObject, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { resolveSheetDrag, sheetDragThreshold } from '../../lib/sheet'
 
 const closeAnimationMs = 250
@@ -15,7 +15,9 @@ type SheetProps = {
   contentRef?: MutableRefObject<HTMLElement | null>
 }
 
-export function Sheet({ open, title, children, onClose, onBeforeClose, contentRef }: SheetProps): JSX.Element | null {
+export type SheetHandle = { close: () => void }
+
+export const Sheet = forwardRef<SheetHandle, SheetProps>(function Sheet({ open, title, children, onClose, onBeforeClose, contentRef }, ref): JSX.Element | null {
   const sheetRef = useRef<HTMLElement | null>(null)
   const [closing, setClosing] = useState(false)
   const [drag, setDrag] = useState<{ y: number; active: boolean } | null>(null)
@@ -72,6 +74,9 @@ export function Sheet({ open, title, children, onClose, onBeforeClose, contentRe
       onClose()
     }, closeAnimationMs)
   }
+
+  // Cierre programático (p. ej. al guardar): mismo camino que la ×, el fondo o la muesca.
+  useImperativeHandle(ref, () => ({ close: requestClose }))
 
   // Posición visual actual del sheet (px desde su sitio). Agarrarlo a mitad
   // de la entrada, de una vuelta atrás o del cierre parte de aquí, sin saltos.
@@ -178,4 +183,4 @@ export function Sheet({ open, title, children, onClose, onBeforeClose, contentRe
       </section>
     </div>
   )
-}
+})
