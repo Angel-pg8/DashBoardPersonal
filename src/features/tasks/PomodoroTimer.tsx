@@ -244,7 +244,7 @@ export function PomodoroTimer({
 
       {/* Reloj y Estado */}
       <div className="pomodoro-hero__display">
-        <div className="pomodoro-hero__time" aria-live="polite">
+        <div className="pomodoro-hero__time">
           {formatTimerDisplay(state.remainingSeconds)}
         </div>
         <div className="pomodoro-hero__status-badge">
@@ -252,7 +252,7 @@ export function PomodoroTimer({
             className={`pomodoro-hero__status-indicator pomodoro-hero__status-indicator--${state.status}`}
             aria-hidden="true"
           />
-          <span>{statusLabel}</span>
+          <span aria-live="polite">{statusLabel}</span>
         </div>
       </div>
 

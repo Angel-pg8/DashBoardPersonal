@@ -1,6 +1,6 @@
 # 04 — Reduced-motion por superficie y limpieza de la splash
 
-- **Status**: TODO
+- **Status**: DONE
 - **Commit**: 4a94681
 - **Severity**: MEDIUM
 - **Category**: 6. Accessibility

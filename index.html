@@ -26,6 +26,7 @@
         padding-right: env(safe-area-inset-right, 0px);
         box-sizing: border-box;
         opacity: 1;
+        /* cubic-bezier(0.16, 1, 0.3, 1) replica --ease-out de src/styles/index.css:15; mantener sincronizado */
         transition: opacity 250ms cubic-bezier(0.16, 1, 0.3, 1);
         pointer-events: auto;
       }
@@ -34,7 +35,6 @@
         height: 64px;
         display: block;
         animation: splash-pulse 1.4s ease-in-out infinite alternate;
-        will-change: transform, opacity;
       }
       @keyframes splash-pulse {
         0% {
@@ -51,9 +51,6 @@
           animation: none;
           transform: none;
           opacity: 1;
-        }
-        #splash {
-          transition: opacity 250ms cubic-bezier(0.16, 1, 0.3, 1);
         }
       }
       #splash.splash--hidden {
