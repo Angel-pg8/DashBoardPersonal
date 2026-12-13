@@ -253,11 +253,12 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .current-task-card__empty { margin: 0; color: var(--color-muted); font-size: .9375rem; line-height: 1.5; }
 .current-task-card__action { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; margin-top: .5rem; justify-self: start; }
 .tasks-page__columns { display: grid; gap: 1.5rem; }
-.toast { position: fixed; z-index: 30; right: 1rem; bottom: calc(5.4rem + env(safe-area-inset-bottom)); left: 1rem; display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .8rem 1rem; border: 1px solid var(--color-line); border-radius: 10px; color: var(--color-soft); background: var(--color-graphite); font-size: .875rem; overflow: hidden; animation: toast-in 200ms var(--ease-out); }
+.toast { position: fixed; z-index: 30; right: 1rem; bottom: calc(5.4rem + env(safe-area-inset-bottom)); left: 1rem; display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .8rem 1rem; border: 1px solid var(--color-line); border-radius: 10px; color: var(--color-soft); background: var(--color-graphite); font-size: .875rem; overflow: hidden; animation: toast-in 200ms var(--ease-out); transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out); }
 .toast button { min-height: 44px; padding: 0 .375rem; border: 0; color: var(--accent); background: transparent; font-weight: 750; }
 .toast button:last-of-type { color: var(--color-soft); font-size: 1.15rem; }
 .toast__progress { position: absolute; right: 0; bottom: 0; left: 0; height: 2px; background: var(--accent); transform-origin: left center; animation: toast-progress 6s linear forwards; }
 .toast--paused .toast__progress { animation-play-state: paused; }
+.toast--leaving { opacity: 0; transform: translateY(8px); }
 @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes toast-progress { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 @keyframes page-fade { from { opacity: 0; } }
@@ -276,5 +277,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   .button:not(:disabled):active, .icon-button:not(:disabled):active, .chip:not(:disabled):active, .nav-item:active, .fab:active, .task-item__checkbox:active, .task-item__action-btn:active, .pomodoro-hero__task-detach:active { transform: none; opacity: .75; }
   .nav-item__indicator { transition: opacity 150ms var(--ease-out); }
   .budget-progress__fill { transition: none; }
+  .toast { transition: opacity 150ms var(--ease-out); }
+  .toast--leaving { transform: none; }
   .toast__progress { animation: none !important; }
 }

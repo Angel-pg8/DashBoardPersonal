@@ -1,6 +1,6 @@
 # 06 — Dar salida al toast
 
-- **Status**: TODO
+- **Status**: DONE
 - **Commit**: 4a94681
 - **Severity**: MEDIUM
 - **Category**: 4. Interruptibility / missed opportunity (desaparición sin puente)
