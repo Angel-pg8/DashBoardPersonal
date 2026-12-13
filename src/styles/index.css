@@ -42,7 +42,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .page__intro { max-width: 52ch; margin: -1rem 0 2rem; color: var(--color-muted); font-size: 1rem; line-height: 1.6; }
 .home-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.75rem; }
 .card { border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-lead); }
-.button { min-height: 44px; border: 1px solid transparent; border-radius: 10px; padding: .65rem 1rem; font-weight: 700; transition: transform 150ms var(--ease-out), opacity 150ms var(--ease-out); }
+.button { min-height: 44px; border: 1px solid transparent; border-radius: 10px; padding: .65rem 1rem; font-weight: 700; transition: transform 150ms var(--ease-out), opacity 150ms var(--ease-out), background-color 200ms var(--ease-out), color 200ms var(--ease-out); }
 .button:not(:disabled):active, .icon-button:not(:disabled):active, .chip:not(:disabled):active, .nav-item:active, .fab:active, .task-item__checkbox:active, .task-item__action-btn:active, .pomodoro-hero__task-detach:active { transform: translateY(1px) scale(.98); }
 .button--primary { color: var(--color-black); background: var(--accent); }
 .button--secondary { color: var(--color-soft); border-color: var(--color-line); background: var(--color-graphite); }
@@ -89,12 +89,12 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .nav-item--active { color: var(--color-soft); font-weight: 750; }
 .nav-item--active .nav-item__icon { opacity: 1; }
 .nav-item--active .nav-item__indicator { background: var(--accent); opacity: 1; transform: scaleX(1); }
-.fab { position: fixed; z-index: 15; right: max(1rem, env(safe-area-inset-right)); bottom: calc(5.75rem + env(safe-area-inset-bottom)); display: grid; place-items: center; width: 56px; height: 56px; border: 0; border-radius: 999px; color: var(--color-black); background: var(--accent); transition: transform 150ms var(--ease-out), opacity 150ms var(--ease-out); animation: fab-in 150ms var(--ease-out); }
+.fab { position: fixed; z-index: 15; right: max(1rem, env(safe-area-inset-right)); bottom: calc(5.75rem + env(safe-area-inset-bottom)); display: grid; place-items: center; width: 56px; height: 56px; border: 0; border-radius: 999px; color: var(--color-black); background: var(--accent); transition: transform 150ms var(--ease-out), opacity 150ms var(--ease-out), background-color 200ms var(--ease-out); animation: fab-in 150ms var(--ease-out); }
 .side-nav { display: none; }
 .side-rail { display: none; }
 .mobile-brand { display: flex; }
 .tone-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin-top: 1rem; }
-.tone-options .chip { text-align: left; }
+.tone-options .chip { text-align: left; transition: transform 150ms var(--ease-out), opacity 150ms var(--ease-out), background-color 200ms var(--ease-out), border-color 200ms var(--ease-out), color 200ms var(--ease-out); }
 .finance-page__heading { display: flex; align-items: end; justify-content: space-between; gap: 1rem; }
 .finance-page__heading .page__title { margin-bottom: .8rem; }
 .finance-page__heading .page__intro { margin-bottom: 2rem; }
@@ -153,7 +153,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .budget-row__header > div { display: grid; gap: .2rem; }
 .budget-row small, .budget-row__status { color: var(--color-muted); font-size: .8125rem; font-variant-numeric: tabular-nums; }
 .budget-progress { height: 7px; margin-top: .75rem; overflow: hidden; border-radius: 999px; background: var(--color-graphite); }
-.budget-progress__fill { display: block; width: 100%; height: 100%; transform-origin: left center; background: var(--accent); transition: transform 200ms var(--ease-out); }
+.budget-progress__fill { display: block; width: 100%; height: 100%; transform-origin: left center; background: var(--accent); transition: transform 200ms var(--ease-out), background-color 200ms var(--ease-out); }
 .budget-progress__fill--warning { background: #f2c879; }
 .budget-progress__fill--exceeded { background: var(--color-expense); }
 .budget-row__status { margin: .45rem 0 0; }
@@ -192,7 +192,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .pomodoro-hero__display { display: grid; gap: .4rem; padding: 1rem 0; border-top: 1px solid var(--color-line); border-bottom: 1px solid var(--color-line); }
 .pomodoro-hero__time { font-size: clamp(3.2rem, 13vw, 5rem); font-weight: 820; font-variant-numeric: tabular-nums; line-height: .92; letter-spacing: -.05em; color: var(--color-soft); }
 .pomodoro-hero__status-badge { display: inline-flex; align-items: center; gap: .5rem; color: var(--color-muted); font-size: .875rem; font-weight: 600; }
-.pomodoro-hero__status-indicator { width: 8px; height: 8px; border-radius: 99px; background: var(--color-muted); }
+.pomodoro-hero__status-indicator { width: 8px; height: 8px; border-radius: 99px; background: var(--color-muted); transition: background-color 150ms var(--ease-out); }
 .pomodoro-hero__status-indicator--running { background: var(--accent); }
 .pomodoro-hero__status-indicator--paused { background: #f2c879; }
 .pomodoro-hero__status-indicator--completed { background: var(--color-income); }
@@ -237,15 +237,15 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .task-item__priority--low { border-color: var(--color-line); color: var(--color-muted); }
 .task-item__badge { font-size: .75rem; font-weight: 600; color: var(--color-muted); padding: .15rem .45rem; border-radius: 6px; background: var(--color-charcoal); }
 .task-item__badge--date { font-variant-numeric: tabular-nums; }
-.task-item__badge--pomodoro { color: var(--accent); }
+.task-item__badge--pomodoro { color: var(--accent); transition: color 200ms var(--ease-out); }
 .task-item__actions { display: flex; align-items: center; gap: .25rem; margin-left: auto; flex-shrink: 0; }
 .task-item__action-btn { display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--color-muted); border-radius: 8px; cursor: pointer; transition: color 150ms var(--ease-out), transform 150ms var(--ease-out), opacity 150ms var(--ease-out); }
 .task-item__action-btn:hover { color: var(--color-soft); }
 .task-item__action-btn--delete:hover { color: var(--color-expense); }
-.task-item__current-badge { display: inline-flex; align-items: center; padding: .25rem .55rem; border-radius: 999px; background: var(--accent); color: var(--color-black); font-size: .75rem; font-weight: 750; }
+.task-item__current-badge { display: inline-flex; align-items: center; padding: .25rem .55rem; border-radius: 999px; background: var(--accent); color: var(--color-black); font-size: .75rem; font-weight: 750; transition: background-color 200ms var(--ease-out); }
 .current-task-card { padding: 1.25rem; display: grid; gap: .75rem; margin-top: 1.5rem; margin-bottom: 2rem; }
 .current-task-card__header { display: flex; align-items: center; gap: .5rem; }
-.current-task-card__icon { color: var(--accent); flex-shrink: 0; }
+.current-task-card__icon { color: var(--accent); flex-shrink: 0; transition: color 200ms var(--ease-out); }
 .current-task-card__eyebrow { color: var(--color-muted); font-size: .8125rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
 .current-task-card__body { display: grid; gap: .5rem; }
 .current-task-card__task-name { margin: 0; font-size: 1.25rem; font-weight: 750; color: var(--color-soft); letter-spacing: -.02em; word-break: break-word; }
@@ -272,6 +272,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   .sheet { transition: opacity 150ms var(--ease-out); }
   .sheet--closing { transform: none; }
   .button, .icon-button, .chip, .nav-item, .task-item__checkbox, .task-item__action-btn, .pomodoro-hero__task-detach { transition: opacity 150ms var(--ease-out); }
+  .tone-options .chip { transition: opacity 150ms var(--ease-out); }
   .button:not(:disabled):active, .icon-button:not(:disabled):active, .chip:not(:disabled):active, .nav-item:active, .fab:active, .task-item__checkbox:active, .task-item__action-btn:active, .pomodoro-hero__task-detach:active { transform: none; opacity: .75; }
   .nav-item__indicator { transition: opacity 150ms var(--ease-out); }
   .budget-progress__fill { transition: none; }

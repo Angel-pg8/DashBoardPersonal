@@ -1,6 +1,6 @@
 # 05 — Transición de color del acento (franja) y del estado de presupuesto
 
-- **Status**: TODO
+- **Status**: DONE
 - **Commit**: 4a94681
 - **Severity**: MEDIUM
 - **Category**: 2. Easing & duration / 7. Cohesion (cambios de color sin transición)
