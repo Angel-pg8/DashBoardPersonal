@@ -23,7 +23,7 @@ function priorDay(): string {
   return localDate(yesterday)
 }
 
-export function QuickEntrySheet({ open, accounts, categories, transactions, onClose, onSaved }: { open: boolean; accounts: Account[]; categories: Category[]; transactions: Transaction[]; onClose: () => void; onSaved: (transactionId: string, message: string, keepOpen: boolean) => Promise<void> }): JSX.Element {
+export function QuickEntrySheet({ open, initialType, accounts, categories, transactions, onClose, onSaved }: { open: boolean; initialType: Transaction['type']; accounts: Account[]; categories: Category[]; transactions: Transaction[]; onClose: () => void; onSaved: (transactionId: string, message: string, keepOpen: boolean) => Promise<void> }): JSX.Element {
   const [type, setType] = useState<EntryType>('expense')
   const [amount, setAmount] = useState('')
   const [accountId, setAccountId] = useState('')
@@ -44,6 +44,11 @@ export function QuickEntrySheet({ open, accounts, categories, transactions, onCl
     saveInProgressRef.current = false
     setAccountId((current) => current || accounts[0]?.id || '')
   }, [accounts, open])
+
+  /** Respeta el tipo pedido al abrir (p. ej. "Transferir" desde Cuentas) sin pisar el tipo mientras se usa el sheet. */
+  useEffect(() => {
+    if (open) setType(initialType)
+  }, [initialType, open])
 
   useEffect(() => { setCategoryId(activeCategories[0]?.id ?? '') }, [activeCategories])
 

@@ -85,6 +85,8 @@ export default function App() {
   const [route, setRoute] = useState<AppRoute>('home')
   const [preference, setPreference] = useState<TonePreference>(readPreference)
   const [quickOpen, setQuickOpen] = useState(false)
+  /** Tipo con el que se abre el registro rápido (Finanzas → Cuentas usa Transferencia). */
+  const [quickInitialType, setQuickInitialType] = useState<Transaction['type']>('expense')
   /** Sube tras guardar un movimiento: recarga Inicio/Finanzas y los datos del formulario sin remontar pantallas. */
   const [refreshKey, setRefreshKey] = useState(0)
   const [quickAccounts, setQuickAccounts] = useState<Account[]>([])
@@ -114,7 +116,11 @@ export default function App() {
 
   const updatePreference = (next: TonePreference) => { localStorage.setItem(preferenceKey, next); setPreference(next) }
   const updatePeriodStartDay = (day: number) => { localStorage.setItem(financePeriodStartDayKey, String(day)); setPeriodStartDay(day) }
-  const openQuickEntry = () => setQuickOpen(true)
+  const openQuickEntry = (initialType: Transaction['type'] = 'expense') => {
+    // Los onClick que pasan el evento (tipados como `() => void`) no deben corromper el tipo inicial.
+    setQuickInitialType(initialType === 'transfer' || initialType === 'income' ? initialType : 'expense')
+    setQuickOpen(true)
+  }
   const handleQuickSaved = async (transactionId: string, message: string): Promise<void> => {
     setToast({ id: transactionId, transactionId, message, action: 'delete' })
     setRefreshKey((current) => current + 1)
@@ -134,5 +140,5 @@ export default function App() {
 
   const logoSrc = `${import.meta.env.BASE_URL}logo-white.svg`
 
-  return <div className="app-shell"><aside className="side-rail"><div className="brand"><img src={logoSrc} alt="" aria-hidden="true" className="brand__logo" width={30} height={30} />Ángel</div><SideNav route={route} onNavigate={setRoute} /></aside><main className="main"><div className="mobile-brand brand"><img src={logoSrc} alt="" aria-hidden="true" className="brand__logo" width={30} height={30} />Ángel</div>{page}</main><QuickEntrySheet open={quickOpen} accounts={activeQuickAccounts} categories={quickCategories} transactions={quickTransactions} onClose={() => setQuickOpen(false)} onSaved={handleQuickSaved} />{toast && <Toast key={toast.id} message={toast.message} actionLabel={toast.action ? 'Deshacer' : undefined} onAction={toast.action ? () => void undoToast() : undefined} onDismiss={() => setToast(null)} />}{(route === 'home' || route === 'finance') && <button type="button" className="fab" aria-label="Agregar gasto" onClick={openQuickEntry}><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 3.5v15M3.5 11h15" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" /></svg></button>}<BottomNav route={route} onNavigate={setRoute} /></div>
+  return <div className="app-shell"><aside className="side-rail"><div className="brand"><img src={logoSrc} alt="" aria-hidden="true" className="brand__logo" width={30} height={30} />Ángel</div><SideNav route={route} onNavigate={setRoute} /></aside><main className="main"><div className="mobile-brand brand"><img src={logoSrc} alt="" aria-hidden="true" className="brand__logo" width={30} height={30} />Ángel</div>{page}</main><QuickEntrySheet open={quickOpen} initialType={quickInitialType} accounts={activeQuickAccounts} categories={quickCategories} transactions={quickTransactions} onClose={() => setQuickOpen(false)} onSaved={handleQuickSaved} />{toast && <Toast key={toast.id} message={toast.message} actionLabel={toast.action ? 'Deshacer' : undefined} onAction={toast.action ? () => void undoToast() : undefined} onDismiss={() => setToast(null)} />}{(route === 'home' || route === 'finance') && <button type="button" className="fab" aria-label="Agregar gasto" onClick={() => openQuickEntry()}><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 3.5v15M3.5 11h15" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" /></svg></button>}<BottomNav route={route} onNavigate={setRoute} /></div>
 }

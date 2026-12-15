@@ -23,11 +23,19 @@ Campos comunes a todo registro: `id` (UUID), `createdAt`, `updatedAt`, `deletedA
 
 ```ts
 type Transaction = {
-  id: string; type: 'income' | 'expense';
+  id: string; type: 'income' | 'expense' | 'transfer';
   amountCents: number;      // entero positivo
-  categoryId: string;
+  categoryId?: string;      // solo income/expense
+  accountId?: string;       // cuenta de origen (o única)
+  transferAccountId?: string; // solo transfer: cuenta destino
   note?: string;
   date: string;             // ISO, fecha del movimiento
+  createdAt: string; updatedAt: string; deletedAt?: string; synced: boolean;
+};
+
+type Account = {
+  id: string; name: string; kind: 'cash' | 'bank' | 'savings' | 'card';
+  openingBalanceCents: number; archived: boolean;
   createdAt: string; updatedAt: string; deletedAt?: string; synced: boolean;
 };
 
@@ -63,11 +71,11 @@ Local primero. Cada cambio queda con `synced: false` hasta subirse. Conflictos: 
 ## Finanzas — decisiones
 - Moneda única: USD. Importes en centavos enteros; formato con Intl.NumberFormat('es-SV', { style: 'currency', currency: 'USD' }); dígitos con tabular-nums.
 - Tipos de movimiento: gasto, ingreso, transferencia. Las transferencias solo mueven saldo entre cuentas.
-- Disponible = presupuesto total − gastos del periodo. Disponible por día = disponible ÷ días restantes (mínimo 1).
+- Disponible = saldo real de las cuentas activas (saldo inicial + ingresos − gastos ± transferencias). El presupuesto total no define el disponible. Disponible por día = disponible ÷ días restantes del periodo (mínimo 1).
 - Sin rollover entre meses en v1.
 - Se permite saldo negativo en cuentas tipo tarjeta.
 - Borrado lógico (`deletedAt`); campo `synced` para la fase 3.
-- Pestañas: Resumen, Movimientos, Presupuesto, Más (Cuentas, Recurrentes, Análisis, Categorías, Exportar) + botón central "+".
+- Pestañas: Resumen, Movimientos, Presupuesto y Cuentas + botón central "+". Categorías, Recurrentes, Análisis y Exportar se abrirán desde "Más" sin sumar pestañas a 390px (bloques F2–F5 de `TASKS.md`).
 - Semántica de color: ingreso #5fd39a, gasto #ff6b81, alerta ámbar al 80 % del límite. Mantener contraste WCAG AA.
 - Fuera de v1: metas de ahorro, deudas, adjuntos de recibos.
 

@@ -28,7 +28,7 @@ function accountKindLabel(kind: AccountKind): string {
   return { cash: 'Efectivo', bank: 'Banco', savings: 'Ahorro', card: 'Tarjeta' }[kind]
 }
 
-export function FinancePage({ onQuickEntry, refreshKey, periodStartDay, onPeriodStartDayChange, onToast }: { onQuickEntry: () => void; refreshKey: number; periodStartDay: number; onPeriodStartDayChange: (day: number) => void; onToast: (toast: { id: string; transactionId?: string; message: string; action?: 'delete' | 'restore' }) => void }): JSX.Element {
+export function FinancePage({ onQuickEntry, refreshKey, periodStartDay, onPeriodStartDayChange, onToast }: { onQuickEntry: (type?: Transaction['type']) => void; refreshKey: number; periodStartDay: number; onPeriodStartDayChange: (day: number) => void; onToast: (toast: { id: string; transactionId?: string; message: string; action?: 'delete' | 'restore' }) => void }): JSX.Element {
   const [accounts, setAccounts] = useState<Account[]>([])
   const [budgets, setBudgets] = useState<Budget[]>([])
   const [categories, setCategories] = useState<Category[]>([])
@@ -53,11 +53,11 @@ export function FinancePage({ onQuickEntry, refreshKey, periodStartDay, onPeriod
 
   return (
     <div className="page finance-page">
-      <div className="finance-page__heading"><div><h1 className="page__title">Finanzas.</h1><p className="page__intro">Registra lo de hoy sin perder el ritmo.</p></div><Button className="finance-page__add" onClick={onQuickEntry}>Agregar gasto</Button></div>
+      <div className="finance-page__heading"><div><h1 className="page__title">Finanzas.</h1><p className="page__intro">Registra lo de hoy sin perder el ritmo.</p></div><Button className="finance-page__add" onClick={() => onQuickEntry()}>Agregar gasto</Button></div>
       <Tabs tabs={financeTabs} value={tab} onChange={(nextTab) => setTab(nextTab as FinanceTab)} />
       {tab === 'summary' && <SummarySection accounts={accounts} budgets={budgets} categories={categories} transactions={transactions} today={localDate()} startDay={periodStartDay} onQuickEntry={onQuickEntry} />}
       {tab === 'accounts' && <><Card className="finance-accounts">
-        <div className="finance-section-header"><div><h2>Cuentas</h2><p>El saldo sale de tus movimientos.</p></div><Button variant="ghost" onClick={() => setAccountEditor('new')}>Nueva cuenta</Button></div>
+        <div className="finance-section-header"><div><h2>Cuentas</h2><p>El saldo sale de tus movimientos.</p></div><div className="finance-section-header__actions"><Button variant="secondary" onClick={() => onQuickEntry('transfer')}>Transferir</Button><Button variant="ghost" onClick={() => setAccountEditor('new')}>Nueva cuenta</Button></div></div>
         {accountRows.length === 0 ? <EmptyState title="Aún no hay cuentas." description="Crea la primera para registrar tus movimientos." /> : <div className="account-list">{accountRows.map(({ account, balanceCents }) => <button className="account-row" key={account.id} onClick={() => setAccountEditor(account)}><span><strong>{account.name}</strong><small>{accountKindLabel(account.kind)}</small></span><b className="money-value">{formatUsdCents(balanceCents)}</b></button>)}</div>}
       </Card><p className="finance-page__hint">Toca una cuenta para editarla o archivarla.</p></>}
       {tab === 'movements' && <MovementsSection accounts={accounts} categories={categories} transactions={transactions} startDay={periodStartDay} onReload={reload} onToast={(transactionId, message, action) => onToast({ id: transactionId, transactionId, message, action })} />}
