@@ -14,6 +14,7 @@ import { QuickEntrySheet } from './features/finance/QuickEntrySheet'
 import { Toast } from './components/ui/Toast'
 import { TasksPage } from './features/tasks/TasksPage'
 import { getCurrentTask } from './lib/tasks'
+import type { ToastNotice } from './lib/toast'
 
 const preferenceKey = 'dashboard-tone-preference'
 const financePeriodStartDayKey = 'dashboard-finance-period-start-day'
@@ -94,7 +95,7 @@ export default function App() {
   const [quickAccounts, setQuickAccounts] = useState<Account[]>([])
   const [quickCategories, setQuickCategories] = useState<Category[]>([])
   const [quickTransactions, setQuickTransactions] = useState<Transaction[]>([])
-  const [toast, setToast] = useState<{ id: string; transactionId?: string; message: string; action?: 'delete' | 'restore' } | null>(null)
+  const [toast, setToast] = useState<ToastNotice | null>(null)
   const [periodStartDay, setPeriodStartDay] = useState(readFinancePeriodStartDay)
 
   useEffect(() => {
@@ -118,7 +119,7 @@ export default function App() {
 
   const updatePreference = (next: TonePreference) => { localStorage.setItem(preferenceKey, next); setPreference(next) }
   const updatePeriodStartDay = (day: number) => { localStorage.setItem(financePeriodStartDayKey, String(day)); setPeriodStartDay(day) }
-  const openQuickEntry = (initialType: Transaction['type'] = 'expense') => {
+  const openQuickEntry = (initialType: EntryType = 'expense') => {
     // Los onClick que pasan el evento (tipados como `() => void`) no deben corromper el tipo inicial.
     setQuickInitialType(initialType === 'transfer' || initialType === 'income' ? initialType : 'expense')
     setQuickOpen(true)
@@ -129,7 +130,12 @@ export default function App() {
   }
   const undoToast = async (): Promise<void> => {
     if (!toast?.transactionId || !toast.action) return
-    await db.transactions.update(toast.transactionId, { deletedAt: toast.action === 'delete' ? new Date().toISOString() : undefined, updatedAt: new Date().toISOString(), synced: false })
+    const now = new Date().toISOString()
+    if (toast.action === 'delete' || toast.action === 'restore') {
+      await db.transactions.update(toast.transactionId, { deletedAt: toast.action === 'delete' ? now : undefined, updatedAt: now, synced: false })
+    } else {
+      await db.transactions.update(toast.transactionId, { writtenOffAt: toast.action === 'writeOff' ? now : undefined, updatedAt: now, synced: false })
+    }
     setToast(null)
     setRefreshKey((current) => current + 1)
   }

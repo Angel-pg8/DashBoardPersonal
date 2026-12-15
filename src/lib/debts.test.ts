@@ -10,6 +10,7 @@ import {
   isLost,
   maxPaymentCents,
   paidCentsForLoan,
+  paymentCountLabel,
   pendingCentsForLoan,
   PRESTADO_CATEGORY_ID,
   totalPendingCents,
@@ -120,6 +121,11 @@ describe('debt calculations', () => {
   it('returns a zero maximum for an unknown or written-off loan', () => {
     expect(maxPaymentCents([loanJuan], 'missing-loan')).toBe(0)
     expect(maxPaymentCents([{ ...loanJuan, writtenOffAt: '2026-12-01T00:00:00.000Z' }], loanJuan.id)).toBe(0)
+  })
+
+  it('labels one or several repayments without saying "1 abonos"', () => {
+    expect(paymentCountLabel(1)).toBe('1 abono')
+    expect(paymentCountLabel(2)).toBe('2 abonos')
   })
 
   it('finds the first active repayment date', () => {

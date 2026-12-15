@@ -5,13 +5,15 @@ import { AmountInput, Input } from '../../components/ui/Input'
 import { Sheet } from '../../components/ui/Sheet'
 import { Tabs } from '../../components/ui/Tabs'
 import { db, withSyncFields } from '../../db/database'
-import type { Account, AccountKind, Budget, Category, Transaction } from '../../db/types'
+import type { Account, AccountKind, Budget, Category, EntryType, Transaction } from '../../db/types'
 import { accountBalanceCents } from '../../lib/budget'
 import { formatUsdCents, parseSignedAmountCents } from '../../lib/money'
 import { MovementsSection } from './MovementsSection'
 import { BudgetSection } from './BudgetSection'
 import { SummarySection } from './SummarySection'
+import { DebtSection } from './DebtSection'
 import { EmptyState } from '../../components/ui/EmptyState'
+import type { ToastNotice } from '../../lib/toast'
 
 type AccountForm = { name: string; kind: AccountKind; openingBalance: string }
 type FinanceTab = 'summary' | 'movements' | 'budget' | 'accounts'
@@ -28,7 +30,7 @@ function accountKindLabel(kind: AccountKind): string {
   return { cash: 'Efectivo', bank: 'Banco', savings: 'Ahorro', card: 'Tarjeta' }[kind]
 }
 
-export function FinancePage({ onQuickEntry, refreshKey, periodStartDay, onPeriodStartDayChange, onToast }: { onQuickEntry: (type?: Transaction['type']) => void; refreshKey: number; periodStartDay: number; onPeriodStartDayChange: (day: number) => void; onToast: (toast: { id: string; transactionId?: string; message: string; action?: 'delete' | 'restore' }) => void }): JSX.Element {
+export function FinancePage({ onQuickEntry, refreshKey, periodStartDay, onPeriodStartDayChange, onToast }: { onQuickEntry: (type?: EntryType) => void; refreshKey: number; periodStartDay: number; onPeriodStartDayChange: (day: number) => void; onToast: (toast: ToastNotice) => void }): JSX.Element {
   const [accounts, setAccounts] = useState<Account[]>([])
   const [budgets, setBudgets] = useState<Budget[]>([])
   const [categories, setCategories] = useState<Category[]>([])
@@ -55,7 +57,7 @@ export function FinancePage({ onQuickEntry, refreshKey, periodStartDay, onPeriod
     <div className="page finance-page">
       <div className="finance-page__heading"><div><h1 className="page__title">Finanzas.</h1><p className="page__intro">Registra lo de hoy sin perder el ritmo.</p></div><Button className="finance-page__add" onClick={() => onQuickEntry()}>Agregar gasto</Button></div>
       <Tabs tabs={financeTabs} value={tab} onChange={(nextTab) => setTab(nextTab as FinanceTab)} />
-      {tab === 'summary' && <SummarySection accounts={accounts} budgets={budgets} categories={categories} transactions={transactions} today={localDate()} startDay={periodStartDay} onQuickEntry={onQuickEntry} />}
+      {tab === 'summary' && <SummarySection accounts={accounts} budgets={budgets} categories={categories} transactions={transactions} today={localDate()} startDay={periodStartDay} onQuickEntry={onQuickEntry} afterStats={<DebtSection accounts={accounts} transactions={transactions} onReload={reload} onToast={onToast} />} />}
       {tab === 'accounts' && <><Card className="finance-accounts">
         <div className="finance-section-header"><div><h2>Cuentas</h2><p>El saldo sale de tus movimientos.</p></div><div className="finance-section-header__actions"><Button variant="secondary" onClick={() => onQuickEntry('transfer')}>Transferir</Button><Button variant="ghost" onClick={() => setAccountEditor('new')}>Nueva cuenta</Button></div></div>
         {accountRows.length === 0 ? <EmptyState title="Aún no hay cuentas." description="Crea la primera para registrar tus movimientos." /> : <div className="account-list">{accountRows.map(({ account, balanceCents }) => <button className="account-row" key={account.id} onClick={() => setAccountEditor(account)}><span><strong>{account.name}</strong><small>{accountKindLabel(account.kind)}</small></span><b className="money-value">{formatUsdCents(balanceCents)}</b></button>)}</div>}

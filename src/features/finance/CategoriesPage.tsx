@@ -9,6 +9,7 @@ import { Tabs } from '../../components/ui/Tabs'
 import { db, withSyncFields } from '../../db/database'
 import type { Category } from '../../db/types'
 import { activeCategories, archivedCategories, findCategoryNameConflict, nextCategorySortOrder } from '../../lib/categories'
+import { PRESTADO_CATEGORY_ID } from '../../lib/debts'
 
 type CategoryKind = Category['kind']
 
@@ -70,6 +71,7 @@ function CategorySheet({ category, categories, defaultKind, onClose, onSaved }: 
 }): JSX.Element {
   const isNew = category === 'new'
   const editing = category !== null && category !== 'new' ? category : null
+  const isSystemCategory = editing?.id === PRESTADO_CATEGORY_ID
   const kind = editing?.kind ?? defaultKind
   const [name, setName] = useState('')
   const [error, setError] = useState('')
@@ -108,7 +110,8 @@ function CategorySheet({ category, categories, defaultKind, onClose, onSaved }: 
       <p className="category-sheet__kind">Categoría de {categoryKindLabel(kind).toLowerCase()}</p>
       <Input autoFocus label="Nombre" value={name} onChange={(event) => setName(event.target.value)} />
       {error && <p className="field__error" role="alert">{error}</p>}
-      <div className="quick-entry__actions"><Button type="submit">{isNew ? 'Crear categoría' : 'Guardar cambios'}</Button>{editing && <Button type="button" variant="ghost" className="archive-button" onClick={() => void archive()}>Archivar categoría</Button>}</div>
+      <div className="quick-entry__actions"><Button type="submit">{isNew ? 'Crear categoría' : 'Guardar cambios'}</Button>{editing && !isSystemCategory && <Button type="button" variant="ghost" className="archive-button" onClick={() => void archive()}>Archivar categoría</Button>}</div>
+      {isSystemCategory && <p className="finance-page__hint">Es la categoría del sistema para préstamos: puedes renombrarla, pero no archivarla.</p>}
     </form>
   </Sheet>
 }

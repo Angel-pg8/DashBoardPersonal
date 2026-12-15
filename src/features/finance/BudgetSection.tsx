@@ -6,6 +6,7 @@ import { Sheet } from '../../components/ui/Sheet'
 import { db, withSyncFields } from '../../db/database'
 import type { Budget, Category, Transaction } from '../../db/types'
 import { budgetStatus, categoryBudgetSummaries, copyPreviousPeriodBudgetValues, effectiveExpenseTransactions, totalBudgetLimitCents, totalByTypeCents } from '../../lib/budget'
+import { debtAdjustmentForPeriodCents } from '../../lib/debts'
 import { financePeriod, financePeriodKey } from '../../lib/period'
 import { formatUsdCents, parseAmountCents } from '../../lib/money'
 
@@ -39,6 +40,7 @@ export function BudgetSection({ budgets, categories, transactions, today, startD
   const summaries = useMemo(() => categoryBudgetSummaries(categories, budgets, effectiveExpenses, periodKey), [budgets, categories, effectiveExpenses, periodKey])
   const totalBudget = totalBudgetLimitCents(budgets, periodKey)
   const totalStatus = budgetStatus(totalBudget, totalByTypeCents(effectiveExpenses, 'expense'))
+  const debtAdjustmentCents = useMemo(() => debtAdjustmentForPeriodCents(transactions, periodKey, startDay), [periodKey, startDay, transactions])
 
   async function copyPrevious(): Promise<void> {
     const copies = copyPreviousPeriodBudgetValues(budgets, periodKey)
@@ -60,6 +62,7 @@ export function BudgetSection({ budgets, categories, transactions, today, startD
     <div className="finance-section-header budget-section__header"><div><h2 id="budget-title">Presupuesto</h2><p>Período actual: {formatPeriod(periodKey, startDay)}.</p></div><Button variant="secondary" onClick={() => void copyPrevious()}>Copiar mes anterior</Button></div>
     <label className="field budget-start-day"><span>El período inicia el día</span><select className="input" value={startDay} onChange={(event) => onStartDayChange(Number(event.target.value))}>{Array.from({ length: 31 }, (_, index) => index + 1).map((day) => <option key={day} value={day}>{day}</option>)}</select></label>
     <Card className="budget-total"><div><p>Presupuesto total</p><b className="money-value">{formatUsdCents(totalBudget)}</b></div><Button variant="ghost" onClick={() => setTarget({ label: 'Presupuesto total', budget: activeBudget(budgets, periodKey) })}>Editar</Button></Card>
+    {debtAdjustmentCents > 0 && <p className="budget-total__notice budget-total__notice--muted">Gastos netos: se descontaron {formatUsdCents(debtAdjustmentCents)} de abonos a préstamos.</p>}
     <div className="budget-limits"><div className="finance-section-header"><div><h3>Límites por categoría</h3><p>Ámbar desde el 80 %. Rojo al pasarte.</p></div></div>{summaries.map((summary) => { const category = categories.find((item) => item.id === summary.categoryId); if (!category) return null; return <div className="budget-row" key={summary.categoryId}><div className="budget-row__header"><div><strong>{category.name}</strong><small>{summary.limitCents === null ? 'Sin límite' : `${formatUsdCents(summary.spentCents)} de ${formatUsdCents(summary.limitCents)}`}</small></div><Button variant="ghost" onClick={() => setTarget({ categoryId: category.id, label: category.name, budget: activeBudget(budgets, periodKey, category.id) })}>{summary.limitCents === null ? 'Definir' : 'Editar'}</Button></div>{summary.limitCents !== null && <><div className="budget-progress" aria-label={`${category.name}: ${summary.status}`}><span className={`budget-progress__fill budget-progress__fill--${summary.status}`} style={{ transform: `scaleX(${summary.progress})` }} /></div><p className={`budget-row__status budget-row__status--${summary.status}`}>{summary.status === 'exceeded' ? `Superaste el límite por ${formatUsdCents(Math.abs(summary.remainingCents ?? 0))}.` : summary.status === 'warning' ? `Quedan ${formatUsdCents(summary.remainingCents ?? 0)}. Cerca del límite.` : `Quedan ${formatUsdCents(summary.remainingCents ?? 0)}.`}</p></>}</div>})}</div>
     <BudgetEditorSheet target={target} periodKey={periodKey} onClose={() => setTarget(null)} onSaved={async () => { setTarget(null); await onReload() }} />
     {totalStatus.status === 'exceeded' && <p className="budget-total__notice">El gasto del período supera el presupuesto total.</p>}

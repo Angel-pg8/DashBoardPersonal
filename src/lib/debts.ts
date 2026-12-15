@@ -28,6 +28,11 @@ export function isDebtPayment(transaction: Transaction): boolean {
   return transaction.type === 'debtPayment'
 }
 
+/** Texto del conteo de abonos para los mensajes de bloqueo. */
+export function paymentCountLabel(count: number): string {
+  return count === 1 ? '1 abono' : `${count} abonos`
+}
+
 export function isLost(transaction: Transaction): boolean {
   return isLoan(transaction) && transaction.writtenOffAt !== undefined
 }
