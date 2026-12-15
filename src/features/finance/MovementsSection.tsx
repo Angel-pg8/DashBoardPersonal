@@ -5,12 +5,12 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { AmountInput, Input } from '../../components/ui/Input'
 import { Sheet } from '../../components/ui/Sheet'
 import { db } from '../../db/database'
-import type { Account, Category, Transaction } from '../../db/types'
+import type { Account, Category, EntryType, Transaction } from '../../db/types'
+import { isDebtPayment, isLoan } from '../../lib/debts'
 import { filterTransactions, groupTransactionsByDay, monthOptions, type TransactionFilters } from '../../lib/transactions'
 import { financePeriodKey } from '../../lib/period'
 import { formatUsdCents, parseAmountCents } from '../../lib/money'
 
-type EntryType = Transaction['type']
 type TransactionForm = {
   type: EntryType
   amount: string
@@ -36,21 +36,27 @@ function formatDay(date: string): string {
   return new Intl.DateTimeFormat('es-SV', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${date}T12:00:00`))
 }
 
-function typeLabel(type: EntryType): string {
-  return { expense: 'Gasto', income: 'Ingreso', transfer: 'Transferencia' }[type]
+function typeLabel(type: Transaction['type']): string {
+  return { expense: 'Gasto', income: 'Ingreso', transfer: 'Transferencia', debtPayment: 'Abono' }[type]
 }
 
 function movementAmountLabel(transaction: Transaction): string {
   if (transaction.type === 'income') return `+${formatUsdCents(transaction.amountCents)}`
   if (transaction.type === 'expense') return formatUsdCents(-transaction.amountCents)
+  if (transaction.type === 'debtPayment') return `+${formatUsdCents(transaction.amountCents)}`
   return formatUsdCents(transaction.amountCents)
 }
 
-function transactionDescription(transaction: Transaction, categories: readonly Category[], accounts: readonly Account[]): string {
+function transactionDescription(transaction: Transaction, categories: readonly Category[], accounts: readonly Account[], allTransactions: readonly Transaction[]): string {
   if (transaction.type === 'transfer') {
     const origin = accounts.find((account) => account.id === transaction.accountId)?.name ?? 'Cuenta'
     const destination = accounts.find((account) => account.id === transaction.transferAccountId)?.name ?? 'Cuenta'
     return `${origin} → ${destination}`
+  }
+  if (isLoan(transaction)) return `Préstamo a ${transaction.debtorName}`
+  if (isDebtPayment(transaction)) {
+    const loan = allTransactions.find((item) => item.id === transaction.debtId && isLoan(item))
+    return loan?.debtorName ? `Abono de ${loan.debtorName}` : 'Abono'
   }
   return categories.find((category) => category.id === transaction.categoryId)?.name ?? typeLabel(transaction.type)
 }
@@ -70,12 +76,12 @@ export function MovementsSection({ accounts, categories, transactions, startDay,
   const months = useMemo(() => monthOptions(transactions, financePeriodKey(localDate(), startDay), startDay), [startDay, transactions])
 
   useEffect(() => { setFilters((current) => ({ ...current, month: financePeriodKey(localDate(), startDay), startDay })) }, [startDay])
-  const groups = useMemo(() => groupTransactionsByDay(filterTransactions(transactions, filters, (transaction) => `${transaction.note ?? ''} ${transactionDescription(transaction, categories, activeAccounts)}`)), [activeAccounts, categories, filters, transactions])
+  const groups = useMemo(() => groupTransactionsByDay(filterTransactions(transactions, filters, (transaction) => `${transaction.note ?? ''} ${transactionDescription(transaction, categories, activeAccounts, transactions)}`)), [activeAccounts, categories, filters, transactions])
 
   return <section className="finance-movements" aria-labelledby="movement-title">
     <div className="finance-section-header finance-movements__header"><div><h2 id="movement-title">Movimientos</h2><p>Busca, filtra o corrige un registro.</p></div><label className="field finance-month"><span>Mes</span><select className="input" value={filters.month} onChange={(event) => setFilters({ ...filters, month: event.target.value })}>{months.map((month) => <option key={month} value={month}>{formatMonth(month)}</option>)}</select></label></div>
-    <div className="movement-filters"><Input label="Buscar" value={filters.query} onChange={(event) => setFilters({ ...filters, query: event.target.value })} placeholder="Nota, categoría o cuenta" /><label className="field"><span>Tipo</span><select className="input" value={filters.type} onChange={(event) => setFilters({ ...filters, type: event.target.value as TransactionFilters['type'] })}><option value="all">Todos</option><option value="expense">Gastos</option><option value="income">Ingresos</option><option value="transfer">Transferencias</option></select></label><label className="field"><span>Categoría</span><select className="input" value={filters.categoryId} onChange={(event) => setFilters({ ...filters, categoryId: event.target.value })}><option value="">Todas</option>{activeCategories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label><label className="field"><span>Cuenta</span><select className="input" value={filters.accountId} onChange={(event) => setFilters({ ...filters, accountId: event.target.value })}><option value="">Todas</option>{activeAccounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}</select></label></div>
-    {groups.length === 0 ? <EmptyState title="No hay movimientos con estos filtros." description="Cambia los filtros o agrega un movimiento." /> : <div className="movement-groups">{groups.map((group) => <section className="movement-day" key={group.date}><header><h3>{formatDay(group.date)}</h3><b className="money-value">{formatUsdCents(group.subtotalCents)}</b></header>{group.transactions.map((transaction) => <button className="movement-row" key={transaction.id} onClick={() => setEditing(transaction)}><span className={`movement-row__type movement-row__type--${transaction.type}`}>{typeLabel(transaction.type)}</span><span className="movement-row__copy"><strong>{transactionDescription(transaction, categories, activeAccounts)}</strong>{transaction.note && <small>{transaction.note}</small>}</span><b className={`money-value movement-row__amount movement-row__amount--${transaction.type}`}>{movementAmountLabel(transaction)}</b></button>)}</section>)}</div>}
+    <div className="movement-filters"><Input label="Buscar" value={filters.query} onChange={(event) => setFilters({ ...filters, query: event.target.value })} placeholder="Nota, categoría o cuenta" /><label className="field"><span>Tipo</span><select className="input" value={filters.type} onChange={(event) => setFilters({ ...filters, type: event.target.value as TransactionFilters['type'] })}><option value="all">Todos</option><option value="expense">Gastos</option><option value="income">Ingresos</option><option value="transfer">Transferencias</option><option value="debtPayment">Abonos</option></select></label><label className="field"><span>Categoría</span><select className="input" value={filters.categoryId} onChange={(event) => setFilters({ ...filters, categoryId: event.target.value })}><option value="">Todas</option>{activeCategories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label><label className="field"><span>Cuenta</span><select className="input" value={filters.accountId} onChange={(event) => setFilters({ ...filters, accountId: event.target.value })}><option value="">Todas</option>{activeAccounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}</select></label></div>
+    {groups.length === 0 ? <EmptyState title="No hay movimientos con estos filtros." description="Cambia los filtros o agrega un movimiento." /> : <div className="movement-groups">{groups.map((group) => <section className="movement-day" key={group.date}><header><h3>{formatDay(group.date)}</h3><b className="money-value">{formatUsdCents(group.subtotalCents)}</b></header>{group.transactions.map((transaction) => <button className="movement-row" key={transaction.id} onClick={() => setEditing(transaction)}><span className={`movement-row__type movement-row__type--${transaction.type}`}>{typeLabel(transaction.type)}</span><span className="movement-row__copy"><strong>{transactionDescription(transaction, categories, activeAccounts, transactions)}</strong>{transaction.note && <small>{transaction.note}</small>}</span><b className={`money-value movement-row__amount movement-row__amount--${transaction.type}`}>{movementAmountLabel(transaction)}</b></button>)}</section>)}</div>}
     <TransactionEditorSheet transaction={editing} accounts={activeAccounts} categories={categories} onClose={() => setEditing(null)} onSaved={async () => { setEditing(null); await onReload() }} onDeleted={async (transaction) => { setEditing(null); await db.transactions.update(transaction.id, { deletedAt: new Date().toISOString(), updatedAt: new Date().toISOString(), synced: false }); onToast(transaction.id, 'Movimiento eliminado.', 'restore'); await onReload() }} />
   </section>
 }
@@ -100,6 +106,7 @@ function TransactionEditorSheet({ transaction, accounts, categories, onClose, on
 
   useEffect(() => {
     if (!transaction) return
+    if (transaction.type === 'debtPayment') { setForm(null); setError(''); return }
     setForm({ type: transaction.type, amount: String(transaction.amountCents / 100), accountId: transaction.accountId ?? '', transferAccountId: transaction.transferAccountId ?? '', categoryId: transaction.categoryId ?? '', date: transaction.date, note: transaction.note ?? '' })
     setError('')
   }, [transaction])
@@ -121,6 +128,7 @@ function TransactionEditorSheet({ transaction, accounts, categories, onClose, on
     await onSaved()
   }
 
+  if (transaction?.type === 'debtPayment') return <Sheet open={transaction !== null} title="Abono" onClose={onClose}><p className="finance-empty">Los abonos se editan desde «Me deben».</p></Sheet>
   if (!form) return <Sheet open={transaction !== null} title="Editar movimiento" onClose={onClose}><p className="finance-empty">Preparando movimiento…</p></Sheet>
   return <Sheet open={transaction !== null} title="Editar movimiento" onClose={onClose}><form className="quick-entry" onSubmit={(event) => void save(event)}><AmountInput autoFocus label="Monto" value={form.amount} onChange={(event) => setForm({ ...form, amount: event.target.value })} inputMode="decimal" /><div className="quick-entry__group"><span className="field-label">Tipo</span><div className="chip-row">{(['expense', 'income', 'transfer'] as const).map((type) => <Chip key={type} selected={form.type === type} onClick={() => selectType(type)}>{typeLabel(type)}</Chip>)}</div></div>{form.type !== 'transfer' && <div className="quick-entry__group"><span className="field-label">Categoría</span><div className="chip-row">{categoryOptions.map((category) => <Chip key={category.id} selected={form.categoryId === category.id} onClick={() => setForm({ ...form, categoryId: category.id })}>{category.name}</Chip>)}</div></div>}<label className="field"><span>Cuenta</span><select className="input" value={form.accountId} onChange={(event) => setForm({ ...form, accountId: event.target.value })}>{accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}</select></label>{form.type === 'transfer' && <label className="field"><span>Va a</span><select className="input" value={form.transferAccountId} onChange={(event) => setForm({ ...form, transferAccountId: event.target.value })}><option value="">Elige una cuenta</option>{accounts.filter((account) => account.id !== form.accountId).map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}</select></label>}<Input label="Fecha del movimiento" type="date" value={form.date} onChange={(event) => setForm({ ...form, date: event.target.value })} /><Input label="Nota (opcional)" value={form.note} onChange={(event) => setForm({ ...form, note: event.target.value })} />{error && <p className="field__error" role="alert">{error}</p>}<div className="quick-entry__actions"><Button type="submit">Guardar cambios</Button><Button type="button" variant="ghost" className="archive-button" onClick={() => transaction && void onDeleted(transaction)}>Borrar movimiento</Button></div></form></Sheet>
 }

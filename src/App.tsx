@@ -4,7 +4,7 @@ import { Button } from './components/ui/Button'
 import { Card } from './components/ui/Card'
 import { Chip } from './components/ui/Chip'
 import { db } from './db/database'
-import type { Account, Budget, Category, PomodoroSession, Task, Transaction } from './db/types'
+import type { Account, Budget, Category, EntryType, PomodoroSession, Task, Transaction } from './db/types'
 import { CategoriesPage } from './features/finance/CategoriesPage'
 import { SummarySection } from './features/finance/SummarySection'
 import { CurrentTaskCard } from './features/tasks/CurrentTaskCard'
@@ -88,7 +88,7 @@ export default function App() {
   const [preference, setPreference] = useState<TonePreference>(readPreference)
   const [quickOpen, setQuickOpen] = useState(false)
   /** Tipo con el que se abre el registro rápido (Finanzas → Cuentas usa Transferencia). */
-  const [quickInitialType, setQuickInitialType] = useState<Transaction['type']>('expense')
+  const [quickInitialType, setQuickInitialType] = useState<EntryType>('expense')
   /** Sube tras guardar un movimiento: recarga Inicio/Finanzas y los datos del formulario sin remontar pantallas. */
   const [refreshKey, setRefreshKey] = useState(0)
   const [quickAccounts, setQuickAccounts] = useState<Account[]>([])

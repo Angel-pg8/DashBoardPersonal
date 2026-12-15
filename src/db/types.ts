@@ -6,12 +6,18 @@ export type SyncFields = {
   synced: boolean
 }
 
+export type TransactionType = 'income' | 'expense' | 'transfer' | 'debtPayment'
+export type EntryType = Exclude<TransactionType, 'debtPayment'>
+
 export type Transaction = SyncFields & {
-  type: 'income' | 'expense' | 'transfer'
+  type: TransactionType
   amountCents: number
   categoryId?: string
   accountId?: string
   transferAccountId?: string
+  debtorName?: string   // solo préstamo: type 'expense' + categoría Prestado
+  debtId?: string       // solo abono: id del préstamo
+  writtenOffAt?: string // solo préstamo: fecha en que se dio por perdido
   note?: string
   date: string
 }

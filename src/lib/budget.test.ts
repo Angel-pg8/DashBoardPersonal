@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Account, Budget, Category, Transaction } from '../db/types'
-import { accountBalanceCents, availableCents, availablePerDayCents, availablePerDayForPeriodCents, budgetStatus, categoryBudgetLimitCents, categoriesByUsage, categoryBudgetSummaries, copyPreviousPeriodBudgetValues, daysRemainingInMonth, expenseByCategoryCents, financeOverview, totalActiveAccountBalanceCents, totalBudgetLimitCents, totalByTypeCents, transactionsForMonth, transactionsForPeriod } from './budget'
+import { accountBalanceCents, availableCents, availablePerDayCents, availablePerDayForPeriodCents, budgetStatus, categoryBudgetLimitCents, categoriesByUsage, categoryBudgetSummaries, copyPreviousPeriodBudgetValues, daysRemainingInMonth, effectiveExpenseTransactions, expenseByCategoryCents, financeOverview, totalActiveAccountBalanceCents, totalBudgetLimitCents, totalByTypeCents, transactionsForMonth, transactionsForPeriod } from './budget'
+import { PRESTADO_CATEGORY_ID } from './debts'
 
 const account: Account = { id: 'cash', name: 'Efectivo', kind: 'cash', openingBalanceCents: 0, archived: false, createdAt: '', updatedAt: '', synced: false }
 const transactions: Transaction[] = [
@@ -143,5 +144,106 @@ describe('budget calculations', () => {
   it('availablePerDayCents clamps to at least one day when days remaining is zero', () => {
     expect(availablePerDayCents(3000, 0)).toBe(3000)
     expect(availablePerDayCents(-100, 0)).toBe(-100)
+  })
+})
+
+describe('debt adjustments in budget and summary', () => {
+  const cash: Account = { id: 'cash', name: 'Efectivo', kind: 'cash', openingBalanceCents: 0, archived: false, createdAt: '', updatedAt: '', synced: false }
+  const bank: Account = { ...cash, id: 'bank', name: 'Banco', kind: 'bank' }
+  const savings: Account = { ...cash, id: 'savings', name: 'Ahorro', kind: 'savings' }
+  const debtCategories: Category[] = [
+    { id: PRESTADO_CATEGORY_ID, name: 'Prestado', kind: 'expense', sortOrder: 6, createdAt: '', updatedAt: '', synced: false },
+    { id: 'food', name: 'Comida', kind: 'expense', sortOrder: 0, createdAt: '', updatedAt: '', synced: false },
+  ]
+
+  const loan: Transaction = {
+    id: 'loan',
+    type: 'expense',
+    amountCents: 10000,
+    categoryId: PRESTADO_CATEGORY_ID,
+    accountId: 'cash',
+    debtorName: 'Juan',
+    date: '2026-11-10',
+    createdAt: '',
+    updatedAt: '',
+    synced: false,
+  }
+  const payment: Transaction = {
+    id: 'payment',
+    type: 'debtPayment',
+    amountCents: 4000,
+    accountId: 'bank',
+    debtId: 'loan',
+    date: '2026-12-05',
+    createdAt: '',
+    updatedAt: '',
+    synced: false,
+  }
+
+  it('nets loans by all their repayments and excludes repayments from the period expense', () => {
+    const transactions = [loan, payment]
+    expect(effectiveExpenseTransactions(transactions, '2026-11')).toEqual([{ ...loan, amountCents: 6000 }])
+    expect(effectiveExpenseTransactions(transactions, '2026-12')).toEqual([])
+    expect(totalByTypeCents(transactionsForPeriod(transactions, '2026-12'), 'expense')).toBe(0)
+    expect(totalByTypeCents(transactionsForPeriod(transactions, '2026-12'), 'income')).toBe(0)
+    expect(totalByTypeCents(transactionsForPeriod(transactions, '2026-11'), 'expense')).toBe(10000)
+  })
+
+  it('drops a fully repaid loan from the period expense', () => {
+    const fullPayment = { ...payment, amountCents: 10000 }
+    const transactions = [loan, fullPayment]
+    expect(effectiveExpenseTransactions(transactions, '2026-11')).toEqual([])
+    expect(totalByTypeCents(effectiveExpenseTransactions(transactions, '2026-11'), 'expense')).toBe(0)
+    expect(expenseByCategoryCents(effectiveExpenseTransactions(transactions, '2026-11'), PRESTADO_CATEGORY_ID)).toBe(0)
+  })
+
+  it('brings the expense back when a repayment is deleted', () => {
+    const deletedPayment = { ...payment, deletedAt: '2026-12-06T00:00:00.000Z' }
+    const transactions = [loan, deletedPayment]
+    expect(effectiveExpenseTransactions(transactions, '2026-11')).toEqual([loan])
+    expect(totalByTypeCents(effectiveExpenseTransactions(transactions, '2026-11'), 'expense')).toBe(10000)
+  })
+
+  it('adds repayments to the receiving account only', () => {
+    const transactions = [loan, payment]
+    expect(accountBalanceCents(cash, transactions)).toBe(-10000)
+    expect(accountBalanceCents(bank, transactions)).toBe(4000)
+    expect(accountBalanceCents(savings, transactions)).toBe(0)
+    expect(totalActiveAccountBalanceCents([cash, bank, savings], transactions)).toBe(-6000)
+  })
+
+  it('builds a coherent overview for the loan period and the repayment period', () => {
+    const transactions = [loan, payment]
+    const november = financeOverview({ accounts: [cash, bank], budgets: [], categories: debtCategories, transactions, today: '2026-11-10' })
+    expect(november).toMatchObject({ periodKey: '2026-11', availableCents: -6000, totalBalanceCents: -6000, incomeCents: 0, expenseCents: 6000, debtAdjustmentCents: 4000 })
+
+    const december = financeOverview({ accounts: [cash, bank], budgets: [], categories: debtCategories, transactions, today: '2026-12-05' })
+    expect(december).toMatchObject({ periodKey: '2026-12', availableCents: -6000, incomeCents: 0, expenseCents: 0, debtAdjustmentCents: 0 })
+  })
+
+  it('uses the same effective expense for the summary and the category budget', () => {
+    const transactions = [loan, payment]
+    const november = financeOverview({ accounts: [cash, bank], budgets: [], categories: debtCategories, transactions, today: '2026-11-10' })
+    const summaries = categoryBudgetSummaries(debtCategories, [{ id: 'prestado-budget', month: '2026-11', categoryId: PRESTADO_CATEGORY_ID, limitCents: 5000, createdAt: '', updatedAt: '', synced: false }], effectiveExpenseTransactions(transactions, '2026-11'), '2026-11')
+    expect(summaries.find((summary) => summary.categoryId === PRESTADO_CATEGORY_ID)).toMatchObject({ spentCents: 6000, status: 'exceeded' })
+    expect(november.expenseCents).toBe(summaries.reduce((total, summary) => total + (summary.categoryId === PRESTADO_CATEGORY_ID ? summary.spentCents : 0), 0))
+  })
+
+  it('keeps the expense and budget unchanged when a debt is written off', () => {
+    const lostLoan = { ...loan, writtenOffAt: '2026-12-01T00:00:00.000Z' }
+    const transactions = [lostLoan, payment]
+    const overview = financeOverview({ accounts: [cash, bank], budgets: [], categories: debtCategories, transactions, today: '2026-11-10' })
+    expect(overview.expenseCents).toBe(6000)
+    expect(overview.debtAdjustmentCents).toBe(4000)
+    expect(effectiveExpenseTransactions(transactions, '2026-11')).toEqual([{ ...lostLoan, amountCents: 6000 }])
+  })
+
+  it('leaves normal movements untouched', () => {
+    const normal: Transaction = { id: 'food', type: 'expense', amountCents: 3000, categoryId: 'food', accountId: 'cash', date: '2026-11-12', createdAt: '', updatedAt: '', synced: false }
+    const income: Transaction = { id: 'salary', type: 'income', amountCents: 20000, categoryId: 'salary', accountId: 'bank', date: '2026-11-01', createdAt: '', updatedAt: '', synced: false }
+    const transactions = [normal, income, loan, payment]
+    expect(effectiveExpenseTransactions(transactions, '2026-11')).toEqual([normal, income, { ...loan, amountCents: 6000 }])
+    const overview = financeOverview({ accounts: [cash, bank], budgets: [], categories: debtCategories, transactions, today: '2026-11-12' })
+    expect(overview).toMatchObject({ incomeCents: 20000, expenseCents: 9000, debtAdjustmentCents: 4000, availableCents: 11000 })
   })
 })

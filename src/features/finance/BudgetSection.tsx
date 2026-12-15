@@ -5,7 +5,7 @@ import { AmountInput } from '../../components/ui/Input'
 import { Sheet } from '../../components/ui/Sheet'
 import { db, withSyncFields } from '../../db/database'
 import type { Budget, Category, Transaction } from '../../db/types'
-import { budgetStatus, categoryBudgetSummaries, copyPreviousPeriodBudgetValues, totalBudgetLimitCents, totalByTypeCents, transactionsForPeriod } from '../../lib/budget'
+import { budgetStatus, categoryBudgetSummaries, copyPreviousPeriodBudgetValues, effectiveExpenseTransactions, totalBudgetLimitCents, totalByTypeCents } from '../../lib/budget'
 import { financePeriod, financePeriodKey } from '../../lib/period'
 import { formatUsdCents, parseAmountCents } from '../../lib/money'
 
@@ -35,10 +35,10 @@ export function BudgetSection({ budgets, categories, transactions, today, startD
 }): JSX.Element {
   const [target, setTarget] = useState<BudgetTarget>(null)
   const periodKey = financePeriodKey(today, startDay)
-  const periodTransactions = useMemo(() => transactionsForPeriod(transactions, periodKey, startDay), [periodKey, startDay, transactions])
-  const summaries = useMemo(() => categoryBudgetSummaries(categories, budgets, periodTransactions, periodKey), [budgets, categories, periodKey, periodTransactions])
+  const effectiveExpenses = useMemo(() => effectiveExpenseTransactions(transactions, periodKey, startDay), [periodKey, startDay, transactions])
+  const summaries = useMemo(() => categoryBudgetSummaries(categories, budgets, effectiveExpenses, periodKey), [budgets, categories, effectiveExpenses, periodKey])
   const totalBudget = totalBudgetLimitCents(budgets, periodKey)
-  const totalStatus = budgetStatus(totalBudget, totalByTypeCents(periodTransactions, 'expense'))
+  const totalStatus = budgetStatus(totalBudget, totalByTypeCents(effectiveExpenses, 'expense'))
 
   async function copyPrevious(): Promise<void> {
     const copies = copyPreviousPeriodBudgetValues(budgets, periodKey)

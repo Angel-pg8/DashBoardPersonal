@@ -4,11 +4,10 @@ import { Chip } from '../../components/ui/Chip'
 import { AmountInput, Input } from '../../components/ui/Input'
 import { Sheet, type SheetHandle } from '../../components/ui/Sheet'
 import { db, withSyncFields } from '../../db/database'
-import type { Account, Category, Transaction } from '../../db/types'
+import type { Account, Category, EntryType, Transaction } from '../../db/types'
 import { categoriesByUsage } from '../../lib/budget'
 import { parseAmountCents } from '../../lib/money'
 
-type EntryType = Transaction['type']
 type DateChoice = 'today' | 'yesterday' | 'other'
 
 function localDate(date = new Date()): string {
@@ -23,7 +22,7 @@ function priorDay(): string {
   return localDate(yesterday)
 }
 
-export function QuickEntrySheet({ open, initialType, accounts, categories, transactions, onClose, onSaved }: { open: boolean; initialType: Transaction['type']; accounts: Account[]; categories: Category[]; transactions: Transaction[]; onClose: () => void; onSaved: (transactionId: string, message: string, keepOpen: boolean) => Promise<void> }): JSX.Element {
+export function QuickEntrySheet({ open, initialType, accounts, categories, transactions, onClose, onSaved }: { open: boolean; initialType: EntryType; accounts: Account[]; categories: Category[]; transactions: Transaction[]; onClose: () => void; onSaved: (transactionId: string, message: string, keepOpen: boolean) => Promise<void> }): JSX.Element {
   const [type, setType] = useState<EntryType>('expense')
   const [amount, setAmount] = useState('')
   const [accountId, setAccountId] = useState('')

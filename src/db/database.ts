@@ -45,6 +45,16 @@ export class PersonalDashboardDatabase extends Dexie {
       tasks: 'id, status, isCurrent, priority, dueDate, sortOrder, updatedAt, deletedAt, synced',
       pomodoroSessions: 'id, taskId, type, completed, startedAt, endedAt, updatedAt, deletedAt, synced',
     }).upgrade((tx) => migrateFixedSeedIds(tx))
+
+    // v5 adds the debtId index for loan repayments and registers the Prestado category.
+    this.version(5).stores({
+      accounts: 'id, name, kind, archived, updatedAt, deletedAt, synced',
+      transactions: 'id, type, categoryId, accountId, transferAccountId, debtId, date, updatedAt, deletedAt, synced',
+      categories: 'id, kind, name, [kind+name], sortOrder, updatedAt, deletedAt, synced',
+      budgets: 'id, month, categoryId, updatedAt, deletedAt, synced',
+      tasks: 'id, status, isCurrent, priority, dueDate, sortOrder, updatedAt, deletedAt, synced',
+      pomodoroSessions: 'id, taskId, type, completed, startedAt, endedAt, updatedAt, deletedAt, synced',
+    }).upgrade((tx) => migrateFixedSeedIds(tx))
   }
 }
 

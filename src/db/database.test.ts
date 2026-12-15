@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { PersonalDashboardDatabase, withSyncFields } from './database'
 import { DEFAULT_ACCOUNT_SEEDS, DEFAULT_CATEGORY_SEEDS, seedDefaultAccounts, seedDefaultCategories } from './seed'
 import type { Account, Budget, Category, PomodoroSession, Task, Transaction } from './types'
+import { PRESTADO_CATEGORY_ID } from '../lib/debts'
 
 const databases: PersonalDashboardDatabase[] = []
 function createDatabase() {
@@ -23,10 +24,11 @@ describe('local database', () => {
     await seedDefaultCategories(database)
 
     const categories = await database.categories.toArray()
-    expect(categories).toHaveLength(8)
+    expect(categories).toHaveLength(DEFAULT_CATEGORY_SEEDS.length)
     expect(categories.map((category) => category.id).sort()).toEqual(DEFAULT_CATEGORY_SEEDS.map((category) => category.id).sort())
     expect(categories.some((category) => category.kind === 'income')).toBe(true)
     expect(categories.some((category) => category.kind === 'expense')).toBe(true)
+    expect(categories.find((category) => category.id === PRESTADO_CATEGORY_ID)).toMatchObject({ name: 'Prestado', kind: 'expense', sortOrder: 6 })
     expect(categories.every((category) => category.synced === false)).toBe(true)
   })
 
@@ -220,6 +222,7 @@ describe('local database', () => {
     const foodId = crypto.randomUUID()
     const salaryId = crypto.randomUUID()
     const customCategoryId = crypto.randomUUID()
+    const legacyPrestadoId = crypto.randomUUID()
     const cashId = crypto.randomUUID()
     const bankId = crypto.randomUUID()
     const customAccountId = crypto.randomUUID()
@@ -227,7 +230,8 @@ describe('local database', () => {
     await legacy.categories.bulkAdd([
       { id: foodId, name: 'Comida', kind: 'expense', sortOrder: 0, createdAt: now, updatedAt: now, synced: true },
       { id: salaryId, name: 'Salario', kind: 'income', sortOrder: 0, createdAt: now, updatedAt: now, synced: false },
-      { id: customCategoryId, name: 'Mascotas', kind: 'expense', sortOrder: 6, createdAt: now, updatedAt: now, synced: true },
+      { id: customCategoryId, name: 'Mascotas', kind: 'expense', sortOrder: 7, createdAt: now, updatedAt: now, synced: true },
+      { id: legacyPrestadoId, name: 'Prestado', kind: 'expense', sortOrder: 6, createdAt: now, updatedAt: now, synced: true },
     ])
     await legacy.accounts.bulkAdd([
       { id: cashId, name: 'Efectivo', kind: 'cash', openingBalanceCents: 1500, archived: false, createdAt: now, updatedAt: now, synced: false },
@@ -239,7 +243,8 @@ describe('local database', () => {
     const income = withSyncFields({ type: 'income' as const, amountCents: 5000, categoryId: salaryId, accountId: bankId, date: '2026-12-01' })
     const transfer = withSyncFields({ type: 'transfer' as const, amountCents: 1000, accountId: cashId, transferAccountId: bankId, date: '2026-12-03' })
     const custom = withSyncFields({ type: 'expense' as const, amountCents: 300, categoryId: customCategoryId, accountId: customAccountId, date: '2026-12-04' })
-    await legacy.transactions.bulkAdd([{ ...expense, synced: true }, income, transfer, custom])
+    const loan = withSyncFields({ type: 'expense' as const, amountCents: 10000, categoryId: legacyPrestadoId, accountId: cashId, debtorName: 'Juan', date: '2026-12-05' })
+    await legacy.transactions.bulkAdd([{ ...expense, synced: true }, income, transfer, custom, loan])
 
     const foodBudget = withSyncFields({ month: '2026-12', categoryId: foodId, limitCents: 5000 })
     const totalBudget = withSyncFields({ month: '2026-12', limitCents: 20000 })
@@ -249,15 +254,17 @@ describe('local database', () => {
     const migrated = new PersonalDashboardDatabase(name)
     databases.push(migrated)
 
-    const fixedFoodId = DEFAULT_CATEGORY_SEEDS[0].id
-    const fixedSalaryId = DEFAULT_CATEGORY_SEEDS[6].id
+    const fixedFoodId = DEFAULT_CATEGORY_SEEDS.find((category) => category.name === 'Comida')!.id
+    const fixedSalaryId = DEFAULT_CATEGORY_SEEDS.find((category) => category.name === 'Salario')!.id
     const fixedCashId = DEFAULT_ACCOUNT_SEEDS[0].id
     const fixedBankId = DEFAULT_ACCOUNT_SEEDS[1].id
 
     expect(await migrated.categories.get(foodId)).toBeUndefined()
     expect(await migrated.categories.get(salaryId)).toBeUndefined()
+    expect(await migrated.categories.get(legacyPrestadoId)).toBeUndefined()
     expect(await migrated.categories.get(fixedFoodId)).toMatchObject({ name: 'Comida', kind: 'expense', sortOrder: 0, synced: false })
     expect(await migrated.categories.get(fixedSalaryId)).toMatchObject({ name: 'Salario', kind: 'income', sortOrder: 0 })
+    expect(await migrated.categories.get(PRESTADO_CATEGORY_ID)).toMatchObject({ name: 'Prestado', kind: 'expense' })
     expect(await migrated.categories.get(customCategoryId)).toMatchObject({ name: 'Mascotas', synced: true })
 
     expect(await migrated.accounts.get(cashId)).toBeUndefined()
@@ -270,13 +277,84 @@ describe('local database', () => {
     expect(await migrated.transactions.get(income.id)).toMatchObject({ categoryId: fixedSalaryId, accountId: fixedBankId })
     expect(await migrated.transactions.get(transfer.id)).toMatchObject({ accountId: fixedCashId, transferAccountId: fixedBankId })
     expect(await migrated.transactions.get(custom.id)).toMatchObject({ categoryId: customCategoryId, accountId: customAccountId })
+    expect(await migrated.transactions.get(loan.id)).toMatchObject({ categoryId: PRESTADO_CATEGORY_ID, debtorName: 'Juan' })
 
     expect(await migrated.budgets.get(foodBudget.id)).toMatchObject({ categoryId: fixedFoodId, synced: false })
     expect((await migrated.budgets.get(totalBudget.id))?.categoryId).toBeUndefined()
 
-    expect(await migrated.categories.count()).toBe(3)
+    expect(await migrated.categories.count()).toBe(4)
     expect(await migrated.accounts.count()).toBe(3)
-    expect(await migrated.transactions.count()).toBe(4)
+    expect(await migrated.transactions.count()).toBe(5)
     expect(await migrated.budgets.count()).toBe(2)
+  })
+
+  it('migrates a v4 Prestado category with a random ID to the fixed ID and keeps its references', async () => {
+    const name = `legacy-v4-${crypto.randomUUID()}`
+    class V4Database extends Dexie {
+      accounts!: Table<Account, string>
+      transactions!: Table<Transaction, string>
+      categories!: Table<Category, string>
+      budgets!: Table<Budget, string>
+
+      constructor() {
+        super(name)
+        this.version(1).stores({
+          transactions: 'id, type, categoryId, date, updatedAt, deletedAt, synced',
+          categories: 'id, kind, name, [kind+name], sortOrder, updatedAt, deletedAt, synced',
+          budgets: 'id, month, categoryId, updatedAt, deletedAt, synced',
+        })
+        this.version(2).stores({
+          accounts: 'id, name, kind, archived, updatedAt, deletedAt, synced',
+          transactions: 'id, type, categoryId, accountId, transferAccountId, date, updatedAt, deletedAt, synced',
+          categories: 'id, kind, name, [kind+name], sortOrder, updatedAt, deletedAt, synced',
+          budgets: 'id, month, categoryId, updatedAt, deletedAt, synced',
+        })
+        this.version(3).stores({
+          accounts: 'id, name, kind, archived, updatedAt, deletedAt, synced',
+          transactions: 'id, type, categoryId, accountId, transferAccountId, date, updatedAt, deletedAt, synced',
+          categories: 'id, kind, name, [kind+name], sortOrder, updatedAt, deletedAt, synced',
+          budgets: 'id, month, categoryId, updatedAt, deletedAt, synced',
+          tasks: 'id, status, isCurrent, priority, dueDate, sortOrder, updatedAt, deletedAt, synced',
+          pomodoroSessions: 'id, taskId, type, completed, startedAt, endedAt, updatedAt, deletedAt, synced',
+        })
+        this.version(4).stores({
+          accounts: 'id, name, kind, archived, updatedAt, deletedAt, synced',
+          transactions: 'id, type, categoryId, accountId, transferAccountId, date, updatedAt, deletedAt, synced',
+          categories: 'id, kind, name, [kind+name], sortOrder, updatedAt, deletedAt, synced',
+          budgets: 'id, month, categoryId, updatedAt, deletedAt, synced',
+          tasks: 'id, status, isCurrent, priority, dueDate, sortOrder, updatedAt, deletedAt, synced',
+          pomodoroSessions: 'id, taskId, type, completed, startedAt, endedAt, updatedAt, deletedAt, synced',
+        })
+      }
+    }
+
+    const now = '2026-12-10T00:00:00.000Z'
+    const legacy = new V4Database()
+    const legacyPrestadoId = crypto.randomUUID()
+    const loanId = crypto.randomUUID()
+    await legacy.categories.add({ id: legacyPrestadoId, name: 'Prestado', kind: 'expense', sortOrder: 6, createdAt: now, updatedAt: now, synced: true })
+    await legacy.transactions.add({ id: loanId, type: 'expense', amountCents: 10000, categoryId: legacyPrestadoId, accountId: 'cash', debtorName: 'Juan', date: '2026-12-10', createdAt: now, updatedAt: now, synced: true })
+    const loanBudgetId = crypto.randomUUID()
+    await legacy.budgets.add({ id: loanBudgetId, month: '2026-12', categoryId: legacyPrestadoId, limitCents: 20000, createdAt: now, updatedAt: now, synced: true })
+    legacy.close()
+
+    const migrated = new PersonalDashboardDatabase(name)
+    databases.push(migrated)
+
+    expect(await migrated.categories.get(legacyPrestadoId)).toBeUndefined()
+    expect(await migrated.categories.get(PRESTADO_CATEGORY_ID)).toMatchObject({ name: 'Prestado', kind: 'expense', sortOrder: 6, synced: false })
+    expect(await migrated.transactions.get(loanId)).toMatchObject({ categoryId: PRESTADO_CATEGORY_ID, synced: false })
+    expect(await migrated.budgets.get(loanBudgetId)).toMatchObject({ categoryId: PRESTADO_CATEGORY_ID, synced: false })
+    expect(await migrated.categories.count()).toBe(1)
+  })
+
+  it('reads and writes a repayment linked to its loan', async () => {
+    const database = createDatabase()
+    const loan = withSyncFields({ type: 'expense' as const, amountCents: 10000, categoryId: PRESTADO_CATEGORY_ID, accountId: 'cash', debtorName: 'Juan', date: '2026-11-10' })
+    const payment = withSyncFields({ type: 'debtPayment' as const, amountCents: 4000, accountId: 'bank', debtId: loan.id, note: 'Primer abono', date: '2026-12-05' })
+    await database.transactions.bulkAdd([loan, payment])
+
+    expect(await database.transactions.where('debtId').equals(loan.id).toArray()).toEqual([payment])
+    expect(await database.transactions.get(payment.id)).toMatchObject({ type: 'debtPayment', debtId: loan.id, amountCents: 4000 })
   })
 })

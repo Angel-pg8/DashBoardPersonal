@@ -1,4 +1,5 @@
 import type { Account, Budget, Category, Transaction } from '../db/types'
+import { debtAdjustmentForPeriodCents, isDebtPayment, isLoan, paidCentsForLoan } from './debts'
 import { daysRemainingInFinancePeriod, financePeriod, financePeriodKey, previousFinancePeriodKey } from './period'
 
 export type BudgetStatus = 'none' | 'normal' | 'warning' | 'exceeded'
@@ -19,6 +20,7 @@ export type FinanceOverview = {
   totalBalanceCents: number
   incomeCents: number
   expenseCents: number
+  debtAdjustmentCents: number
   alerts: CategoryBudgetSummary[]
   recentTransactions: Transaction[]
 }
@@ -36,6 +38,23 @@ export function transactionsForPeriod(transactions: readonly Transaction[], peri
   return transactions.filter((transaction) => isActive(transaction) && transaction.date >= period.start && transaction.date < period.endExclusive)
 }
 
+/**
+ * Gastos del período con los préstamos netos de todos sus abonos.
+ * Los abonos no son gasto del período en que se cobran: reducen el gasto
+ * del período en que se prestó.
+ */
+export function effectiveExpenseTransactions(transactions: readonly Transaction[], periodKey: string, startDay = 1): Transaction[] {
+  const period = financePeriod(periodKey, startDay)
+  return transactions
+    .filter((transaction) => isActive(transaction) && transaction.date >= period.start && transaction.date < period.endExclusive)
+    .flatMap((transaction) => {
+      if (isDebtPayment(transaction)) return []
+      if (!isLoan(transaction)) return [transaction]
+      const netCents = transaction.amountCents - paidCentsForLoan(transactions, transaction.id)
+      return netCents > 0 ? [{ ...transaction, amountCents: netCents }] : []
+    })
+}
+
 export function totalByTypeCents(transactions: readonly Transaction[], type: Transaction['type']): number {
   return transactions.reduce((total, transaction) => total + (isActive(transaction) && transaction.type === type ? transaction.amountCents : 0), 0)
 }
@@ -49,6 +68,7 @@ export function accountBalanceCents(account: Account, transactions: readonly Tra
     if (!isActive(transaction)) return balance
     if (transaction.type === 'income' && transaction.accountId === account.id) return balance + transaction.amountCents
     if (transaction.type === 'expense' && transaction.accountId === account.id) return balance - transaction.amountCents
+    if (transaction.type === 'debtPayment' && transaction.accountId === account.id) return balance + transaction.amountCents
     if (transaction.type === 'transfer') {
       if (transaction.accountId === account.id) return balance - transaction.amountCents
       if (transaction.transferAccountId === account.id) return balance + transaction.amountCents
@@ -107,9 +127,10 @@ export function totalActiveAccountBalanceCents(accounts: readonly Account[], tra
 export function financeOverview({ accounts, budgets, categories, transactions, today, startDay = 1 }: { accounts: readonly Account[]; budgets: readonly Budget[]; categories: readonly Category[]; transactions: readonly Transaction[]; today: string; startDay?: number }): FinanceOverview {
   const periodKey = financePeriodKey(today, startDay)
   const periodTransactions = transactionsForPeriod(transactions, periodKey, startDay)
-  const expenseCents = totalByTypeCents(periodTransactions, 'expense')
+  const effectiveExpenses = effectiveExpenseTransactions(transactions, periodKey, startDay)
+  const expenseCents = totalByTypeCents(effectiveExpenses, 'expense')
   const available = totalActiveAccountBalanceCents(accounts, transactions)
-  const alerts = categoryBudgetSummaries(categories, budgets, periodTransactions, periodKey)
+  const alerts = categoryBudgetSummaries(categories, budgets, effectiveExpenses, periodKey)
     .filter((summary) => summary.status === 'warning' || summary.status === 'exceeded')
     .sort((left, right) => right.progress - left.progress)
   const recentTransactions = transactions
@@ -123,6 +144,7 @@ export function financeOverview({ accounts, budgets, categories, transactions, t
     totalBalanceCents: available,
     incomeCents: totalByTypeCents(periodTransactions, 'income'),
     expenseCents,
+    debtAdjustmentCents: debtAdjustmentForPeriodCents(transactions, periodKey, startDay),
     alerts,
     recentTransactions,
   }

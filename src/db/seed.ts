@@ -1,5 +1,6 @@
 import type { PersonalDashboardDatabase } from './database'
 import type { Account, Category } from './types'
+import { PRESTADO_CATEGORY_ID } from '../lib/debts'
 
 /**
  * IDs fijos de los datos iniciales.
@@ -15,6 +16,7 @@ export const DEFAULT_CATEGORY_SEEDS: readonly DefaultCategorySeed[] = [
   { id: 'd0c00000-0000-4000-8000-000000000004', name: 'Salud', kind: 'expense', sortOrder: 3 },
   { id: 'd0c00000-0000-4000-8000-000000000005', name: 'Ocio', kind: 'expense', sortOrder: 4 },
   { id: 'd0c00000-0000-4000-8000-000000000006', name: 'Otros gastos', kind: 'expense', sortOrder: 5 },
+  { id: PRESTADO_CATEGORY_ID, name: 'Prestado', kind: 'expense', sortOrder: 6 },
   { id: 'd0c00000-0000-4000-8000-000000000101', name: 'Salario', kind: 'income', sortOrder: 0 },
   { id: 'd0c00000-0000-4000-8000-000000000102', name: 'Otros ingresos', kind: 'income', sortOrder: 1 },
 ]

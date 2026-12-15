@@ -19,6 +19,7 @@ export type TransactionDayGroup = {
 export function transactionNetCents(transaction: Transaction): number {
   if (transaction.type === 'income') return transaction.amountCents
   if (transaction.type === 'expense') return -transaction.amountCents
+  if (transaction.type === 'debtPayment') return transaction.amountCents
   return 0
 }
 
