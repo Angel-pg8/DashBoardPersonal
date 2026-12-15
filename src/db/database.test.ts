@@ -41,6 +41,25 @@ describe('local database', () => {
     expect(accounts.every((account) => account.openingBalanceCents === 0 && account.archived === false)).toBe(true)
   })
 
+  it('keeps renamed default records when seeding again', async () => {
+    const database = createDatabase()
+    await seedDefaultCategories(database)
+    await seedDefaultAccounts(database)
+
+    const food = DEFAULT_CATEGORY_SEEDS[0]
+    const cash = DEFAULT_ACCOUNT_SEEDS[0]
+    await database.categories.update(food.id, { name: 'Comida casera', updatedAt: '2026-12-14T00:00:00.000Z', synced: false })
+    await database.accounts.update(cash.id, { name: 'Billetera', updatedAt: '2026-12-14T00:00:00.000Z', synced: false })
+
+    await expect(seedDefaultCategories(database)).resolves.toBeUndefined()
+    await expect(seedDefaultAccounts(database)).resolves.toBeUndefined()
+
+    expect(await database.categories.count()).toBe(DEFAULT_CATEGORY_SEEDS.length)
+    expect(await database.accounts.count()).toBe(DEFAULT_ACCOUNT_SEEDS.length)
+    expect((await database.categories.get(food.id))?.name).toBe('Comida casera')
+    expect((await database.accounts.get(cash.id))?.name).toBe('Billetera')
+  })
+
   it('creates and reads a transaction with sync fields', async () => {
     const database = createDatabase()
     const record = withSyncFields({

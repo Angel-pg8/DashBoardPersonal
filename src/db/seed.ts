@@ -30,8 +30,11 @@ export const DEFAULT_ACCOUNT_SEEDS: readonly DefaultAccountSeed[] = [
 export async function seedDefaultCategories(database: PersonalDashboardDatabase): Promise<void> {
   await database.transaction('rw', database.categories, async () => {
     for (const item of DEFAULT_CATEGORY_SEEDS) {
-      const existing = await database.categories.where('[kind+name]').equals([item.kind, item.name]).first()
-      if (existing) continue
+      // Buscar por ID fijo primero: si el registro se renombró, sigue siendo el mismo.
+      const existingById = await database.categories.get(item.id)
+      if (existingById) continue
+      const existingByName = await database.categories.where('[kind+name]').equals([item.kind, item.name]).first()
+      if (existingByName) continue
       const now = new Date().toISOString()
       await database.categories.add({
         ...item,
@@ -46,8 +49,11 @@ export async function seedDefaultCategories(database: PersonalDashboardDatabase)
 export async function seedDefaultAccounts(database: PersonalDashboardDatabase): Promise<void> {
   await database.transaction('rw', database.accounts, async () => {
     for (const item of DEFAULT_ACCOUNT_SEEDS) {
-      const existing = await database.accounts.where('name').equals(item.name).first()
-      if (existing) continue
+      // Buscar por ID fijo primero: si la cuenta se renombró, sigue siendo la misma.
+      const existingById = await database.accounts.get(item.id)
+      if (existingById) continue
+      const existingByName = await database.accounts.where('name').equals(item.name).first()
+      if (existingByName) continue
       const now = new Date().toISOString()
       await database.accounts.add({
         ...item,
