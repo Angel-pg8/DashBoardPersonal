@@ -1,9 +1,9 @@
 # F3 — "Me deben": plan de implementación
 
-- **Estado**: aprobado en sus 5 decisiones originales; revisión 2 con "dar por perdida", deudas anteriores y consistencia de cifras. Pendiente de tu visto bueno a estos cambios antes de programar.
-- **Fecha**: 14-dic-2026 (revisión 2).
+- **Estado**: **aprobado y cerrado** (15-dic-2026). Revisión 2 aprobada; F3-A y F3-B implementadas y verificadas. Ver `docs/HANDOFF.md`.
+- **Fecha**: 14-dic-2026 (revisión 2); cierre el 15-dic-2026.
 - **Alcance**: registrar préstamos nuevos, abonos parciales, sección "Me deben", dar por perdida una deuda y ajuste del gasto del período del préstamo.
-- **Regla**: no programar hasta que el usuario apruebe esta revisión.
+- **Resultado**: implementado en `80c1cae` (corrección de siembra), `51fb604` (datos y lógica) y `b45fd0d` (interfaz); el cierre documental va en el commit de F3-C.
 
 ## 1. Objetivo y aceptación
 
@@ -488,18 +488,15 @@ Campos: monto, cuenta que recibe, fecha y nota.
 
 ## 13. Aprobación
 
-**Aprobadas** las 5 decisiones de la revisión 1:
+**Aprobada** la revisión 2 completa:
 
 1. Modelo de una sola tabla: préstamo = gasto con `debtorName`; abono = `debtPayment` con `debtId`.
 2. Sección en Resumen, sin quinta pestaña.
 3. Borrado de préstamo con abonos bloqueado hasta borrar los abonos.
 4. Prestado como categoría del sistema no archivable (sí renombrable).
 5. Corrección previa de la siembra de F2.
-
-**Nuevos puntos de la revisión 2, pendientes de tu visto bueno:**
-
 6. "Dar por perdida" con `writtenOffAt`: cierra la deuda, la saca del total pendiente, conserva gasto y abonos, no mueve saldos y se deshace.
 7. Las deudas anteriores a F3 no se importan; si se cobran, se registran como ingreso normal.
 8. Consistencia: el subtotal diario de Movimientos suma las filas (abono +), y el gasto del Resumen y del Presupuesto salen de la misma lista efectiva, con aviso cuando hay abonos de otro período.
 
-Si alguno cambia, se ajusta este plan antes de tocar código.
+**Implementación cerrada el 15-dic-2026.** Las decisiones quedaron reflejadas en `docs/SPEC.md`, `docs/DECISIONS.md`, `docs/TASKS.md` y `docs/HANDOFF.md`.

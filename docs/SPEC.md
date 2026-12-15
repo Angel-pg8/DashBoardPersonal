@@ -6,15 +6,15 @@ App personal de uso diario que funciona sin internet en iPhone, sincroniza cuand
 ## Módulos
 | Módulo | Fase | Estado |
 |---|---|---|
-| Base, diseño y PWA | 1 | pendiente |
-| Finanzas (gastos, ingresos, categorías, presupuesto mensual, gráficas) | 2 | pendiente |
+| Base, diseño y PWA | 1 | completado |
+| Finanzas (gastos, ingresos, categorías, presupuesto, "Me deben") | 2 | F1–F3 completadas; F4–F6 pendientes |
 | Sincronización (login + nube) | 3 | pendiente |
-| Tareas + Pomodoro | 4 | pendiente |
+| Tareas + Pomodoro | 4 | completado |
 | Pulido: hábitos, notas, exportar/respaldar | 5 | pendiente |
 
 ## Pantallas
 - **Inicio**: gastado del mes y presupuesto restante, tarea actual con acceso al Pomodoro, botón rápido "Agregar gasto".
-- **Finanzas**: lista de movimientos (filtrar por mes y categoría), agregar/editar/borrar, resumen mensual, gráfica por categoría, presupuesto.
+- **Finanzas**: lista de movimientos (filtrar por mes y categoría), agregar/editar/borrar, resumen mensual con la sección **Me deben**, presupuesto. La quinta pestaña no existe: "Me deben" vive dentro de Resumen.
 - **To do** (fase 4): pantalla combinada de uso diario (Tareas + Pomodoro). Temporizador Pomodoro en la parte superior con la tarea actual, icono de engranaje para ajustes y controles de foco/descanso; lista de tareas con 3 niveles de prioridad (baja, media, alta), alta rápida y acción de 1 toque para marcar la tarea activa en la parte inferior.
 - **Más / Configuración**: franja de color (automático o fija), exportar datos, cuenta y sincronización (fase 3).
 
@@ -23,11 +23,14 @@ Campos comunes a todo registro: `id` (UUID), `createdAt`, `updatedAt`, `deletedA
 
 ```ts
 type Transaction = {
-  id: string; type: 'income' | 'expense' | 'transfer';
+  id: string; type: 'income' | 'expense' | 'transfer' | 'debtPayment';
   amountCents: number;      // entero positivo
   categoryId?: string;      // solo income/expense
   accountId?: string;       // cuenta de origen (o única)
   transferAccountId?: string; // solo transfer: cuenta destino
+  debtorName?: string;      // solo préstamo: expense + categoría Prestado
+  debtId?: string;          // solo abono: id del préstamo
+  writtenOffAt?: string;    // solo préstamo: fecha en que se dio por perdido
   note?: string;
   date: string;             // ISO, fecha del movimiento
   createdAt: string; updatedAt: string; deletedAt?: string; synced: boolean;
@@ -52,7 +55,9 @@ type Budget = {
   createdAt: string; updatedAt: string; deletedAt?: string; synced: boolean;
 };
 ```
-Las tablas de tareas, sesiones de Pomodoro, hábitos y notas se agregan en sus fases.
+- Un **préstamo** es un `expense` con `debtorName` y la categoría del sistema **Prestado**. Un **abono** es un `debtPayment` con `debtId` apuntando al préstamo. Un préstamo dado por perdido conserva su gasto y sus abonos y solo añade `writtenOffAt`.
+- `EntryType` excluye `debtPayment` para que el registro rápido y el editor genérico sigan ofreciendo solo Gasto / Ingreso / Transferencia.
+- Las tablas de tareas, sesiones de Pomodoro, hábitos y notas se agregan en sus fases.
 
 ## Requisitos transversales
 - Funciona 100 % sin internet tras la primera carga.
@@ -70,16 +75,25 @@ Local primero. Cada cambio queda con `synced: false` hasta subirse. Conflictos: 
 
 ## Finanzas — decisiones
 - Moneda única: USD. Importes en centavos enteros; formato con Intl.NumberFormat('es-SV', { style: 'currency', currency: 'USD' }); dígitos con tabular-nums.
-- Tipos de movimiento: gasto, ingreso, transferencia. Las transferencias solo mueven saldo entre cuentas.
+- Tipos de movimiento: gasto, ingreso, transferencia, préstamo (un gasto de la categoría **Prestado**) y abono (`debtPayment`, que no es ingreso). Las transferencias solo mueven saldo entre cuentas.
 - Disponible = saldo real de las cuentas activas (saldo inicial + ingresos − gastos ± transferencias). El presupuesto total no define el disponible. Disponible por día = disponible ÷ días restantes del periodo (mínimo 1).
 - Sin rollover entre meses en v1.
 - Se permite saldo negativo en cuentas tipo tarjeta.
 - Borrado lógico (`deletedAt`); campo `synced` para la fase 3.
-- Pestañas: Resumen, Movimientos, Presupuesto y Cuentas + botón central "+". **Categorías** se abre desde "Más" como pantalla interna, sin sumar una quinta pestaña a 390px; Recurrentes, Análisis y Exportar se añadirán igual (bloques F3–F5 de `TASKS.md`).
+- Pestañas: Resumen, Movimientos, Presupuesto y Cuentas + botón central "+". **Categorías** se abre desde "Más" como pantalla interna, sin sumar una quinta pestaña a 390px; Recurrentes, Análisis y Exportar se añadirán igual (bloques F4–F5 de `TASKS.md`).
 - Los datos iniciales (cuentas Efectivo, Banco y Ahorro; categorías de gasto e ingreso) usan **UUID fijos** definidos en `src/db/seed.ts`, para que dos dispositivos no creen duplicados al sincronizar en la fase 3.
 - Archivar una categoría es un borrado lógico (`deletedAt`): deja de ofrecerse al registrar movimientos y en los filtros, pero los movimientos y presupuestos históricos conservan su nombre. Se puede restaurar desde la misma pantalla. No se permiten nombres repetidos dentro de un mismo tipo (gasto o ingreso), comparando sin mayúsculas ni espacios repetidos e incluyendo las archivadas.
 - Semántica de color: ingreso #5fd39a, gasto #ff6b81, alerta ámbar al 80 % del límite. Mantener contraste WCAG AA.
-- Fuera de v1: metas de ahorro, deudas, adjuntos de recibos.
+- Fuera de v1: metas de ahorro y adjuntos de recibos. Las deudas anteriores a F3 no se importan: el módulo empieza vacío y, si se cobra dinero prestado antes de F3, se registra como ingreso normal.
+
+## Finanzas — "Me deben" (F3)
+
+- **Préstamo**: quién debe, monto, cuenta de origen, fecha y nota opcional. Se guarda como `expense` con `debtorName` y la categoría del sistema **Prestado**; descuenta la cuenta y cuenta como gasto del período y del presupuesto total.
+- **Abono**: parcial o total, con cuenta que recibe, fecha y nota. Se guarda como `debtPayment` con `debtId`. Devuelve el dinero a la cuenta, **no** cuenta como ingreso y reduce el gasto efectivo del período en que se prestó. No se puede abonar más de lo pendiente.
+- **Sección "Me deben"** dentro de Resumen (sin quinta pestaña): total pendiente siempre visible y, por deuda, quién, cuánto falta, lo pagado, desde cuándo y nota. Cada deuda se abre en un sheet de detalle con sus abonos.
+- **Estados**: pendiente, pagada y perdida. Dar por perdida escribe `writtenOffAt` en el préstamo: cierra la deuda, la saca del total pendiente, conserva el gasto y los abonos y no mueve saldos. Se puede reactivar; mientras está perdida no acepta abonos ni ediciones.
+- **Editar/borrar**: se puede editar el préstamo (sin bajar el monto por debajo de lo abonado ni poner una fecha posterior al primer abono) y sus abonos; borrar recalcula saldo y pendiente. Un préstamo con abonos activos no se borra hasta borrar sus abonos.
+- **Consistencia**: el subtotal diario de Movimientos es la suma de las filas visibles (los abonos suman); Resumen y Presupuesto usan la misma lista de gastos efectivos y el mismo aviso de ajuste por abonos de otro período. Los ingresos nunca incluyen abonos.
 
 ## Tareas + Pomodoro ("To do") — Especificación y decisiones
 
@@ -194,6 +208,22 @@ export type PomodoroSettings = {
   autoStartBreaks: boolean   // Predeterminado: false (configurable mediante icono de engranaje)
 }
 ```
+
+#### Migración del esquema de Dexie a versión 5 (`src/db/database.ts`)
+La versión 5 conserva las tablas de la 4 y solo agrega el índice `debtId` en `transactions` (para encontrar los abonos de un préstamo). No transforma datos. El arranque siembra la categoría **Prestado** con ID fijo si no existe:
+```ts
+this.version(5).stores({
+  accounts: 'id, name, kind, archived, updatedAt, deletedAt, synced',
+  transactions: 'id, type, categoryId, accountId, transferAccountId, debtId, date, updatedAt, deletedAt, synced',
+  categories: 'id, kind, name, [kind+name], sortOrder, updatedAt, deletedAt, synced',
+  budgets: 'id, month, categoryId, updatedAt, deletedAt, synced',
+  tasks: 'id, status, isCurrent, priority, dueDate, sortOrder, updatedAt, deletedAt, synced',
+  pomodoroSessions: 'id, taskId, type, completed, startedAt, endedAt, updatedAt, deletedAt, synced',
+})
+```
+- Los préstamos viven en `transactions` con `type: 'expense'`, `debtorName` y `categoryId` de **Prestado**; los abonos con `type: 'debtPayment'` y `debtId`.
+- `Prestado` usa `d0c00000-0000-4000-8000-000000000007` y `sortOrder` 6; se siembra al abrir la app, también en bases existentes. Es renombrable pero no archivable.
+- Los datos de F2 no se tocan: la migración v5 no reescribe IDs ni movimientos.
 
 #### Migración del esquema de Dexie a versión 4 (`src/db/database.ts`)
 La versión 4 usa los mismos índices que la 3 y solo ejecuta una migración de datos (`migrateFixedSeedIds` en `src/db/migrations.ts`):

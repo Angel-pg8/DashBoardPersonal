@@ -50,6 +50,8 @@ Si Codex se queda sin cuota a mitad de fase, el siguiente bloque sin marcar pued
 
 ## Fase 2C — Finanzas: "Me deben" y transferencias visibles
 
+> Referencia histórica: el trabajo de «Me deben» se cerró como **F3** de la lista «Cierre de Finanzas» (ver abajo). Las casillas de esta sección no se marcaron por separado.
+
 ### 2C-1 Transferir entre cuentas (la lógica ya existe)
 - [ ] Botón "Transferir" visible en Cuentas, que abra el registro rápido con "Transferencia" preseleccionada.
 - [ ] Verificar que en Movimientos se vea como "Transferencia", con origen → destino, monto, fecha y color neutro.
@@ -72,7 +74,7 @@ Lista cerrada: no se agregan funciones. Las ideas nuevas se anotan aparte, fuera
 
 - [x] **F1 — Cerrar 2B-1.** Verificar período, presupuesto y resumen (Inicio y pestaña Resumen) contra sus criterios y completar solo lo que falte. Actualizar `SPEC.md`: "Disponible" es el saldo real de las cuentas activas, no presupuesto menos gastos. Agregar en Cuentas un botón "Transferir" que abra el registro rápido en Transferencia.
 - [x] **F2 — IDs fijos y Categorías.** Cuentas y categorías iniciales con IDs fijos para no duplicarse al sincronizar. Migración de Dexie que cambie los IDs y todas sus referencias (movimientos, cuentas origen/destino, presupuestos) sin perder datos, con pruebas. Pantalla de Categorías accesible desde "Más" (sin añadir pestañas si no caben a 390px): crear, editar y archivar categorías de gasto e ingreso, sin nombres repetidos por tipo; archivar las quita del registro pero el historial conserva su nombre.
-- [ ] **F3 — "Me deben" (plan primero).** Registrar quién, cuánto, desde cuándo, nota y cuenta de origen. Prestar cuenta como gasto y descuenta de la cuenta. Abonos parciales; cada abono vuelve a la cuenta elegida y no cuenta como ingreso. Mostrar total pendiente y lo pagado/pendiente de cada uno. El plan cubre editar/borrar préstamo o abono y prohíbe abonar más de lo pendiente. Esperar aprobación antes de programar.
+- [x] **F3 — "Me deben".** Registrar quién, cuánto, desde cuándo, nota y cuenta de origen. Prestar cuenta como gasto y descuenta de la cuenta. Abonos parciales; cada abono vuelve a la cuenta elegida y no cuenta como ingreso. Mostrar total pendiente y lo pagado/pendiente de cada uno, editar/borrar préstamo o abono y prohibir abonar más de lo pendiente. Cerrada el 15-dic-2026 (plan en `docs/plans/F3-me-deben.md`, commits `80c1cae`, `51fb604` y `b45fd0d`).
 - [ ] **F4 — Recurrentes (plan primero).** Plantillas que generan movimientos al abrir la app, con puesta al día si estuvo cerrada varios días. Sin duplicados: ID determinista por plantilla y fecha; un movimiento generado que se borre no reaparece. Cubrir días 29–31, pausar, editar y borrar plantillas. Esperar aprobación antes de programar.
 - [ ] **F5 — Análisis y CSV.** Gasto por categoría y tendencia de 6 meses en SVG/CSS. Exportar movimientos a CSV (UTF-8 con BOM), funcionando sin conexión y en la PWA instalada en iPhone.
 - [ ] **F6 — Cierre.** Revisar que saldos, presupuesto, resumen y análisis cuadren entre sí, incluidos préstamos, abonos, transferencias y recurrentes. Dejar en `HANDOFF.md` una lista corta de pruebas manuales en iPhone.
