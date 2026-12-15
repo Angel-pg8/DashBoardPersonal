@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { BottomNav, type AppRoute, SideNav } from './components/ui/Navigation'
+import { Button } from './components/ui/Button'
 import { Card } from './components/ui/Card'
 import { Chip } from './components/ui/Chip'
 import { db } from './db/database'
 import type { Account, Budget, Category, PomodoroSession, Task, Transaction } from './db/types'
+import { CategoriesPage } from './features/finance/CategoriesPage'
 import { SummarySection } from './features/finance/SummarySection'
 import { CurrentTaskCard } from './features/tasks/CurrentTaskCard'
 import { resolveTone, type TonePreference } from './lib/tone'
@@ -77,8 +79,8 @@ function HomePage({ onFinance, onQuickEntry, onGoToTodo, periodStartDay, refresh
   )
 }
 
-function MorePage({ preference, setPreference }: { preference: TonePreference; setPreference: (preference: TonePreference) => void }) {
-  return <div className="page"><h1 className="page__title">Más.</h1><p className="page__intro">Ajustes para que el espacio se sienta tuyo.</p><Card style={{ padding: '1.25rem' }}><h2 style={{ margin: 0, fontSize: '1.25rem', letterSpacing: '-.03em' }}>Color por hora</h2><p className="page__intro" style={{ margin: '.5rem 0 0' }}>El acento cambia con la hora local sin alterar el fondo.</p><div className="tone-options">{toneOptions.map((option) => <Chip key={option.value} selected={preference === option.value} onClick={() => setPreference(option.value)}>{option.label}</Chip>)}</div></Card></div>
+function MorePage({ preference, setPreference, onOpenCategories }: { preference: TonePreference; setPreference: (preference: TonePreference) => void; onOpenCategories: () => void }) {
+  return <div className="page"><h1 className="page__title">Más.</h1><p className="page__intro">Ajustes para que el espacio se sienta tuyo.</p><Card className="more-card"><h2>Color por hora</h2><p className="page__intro">El acento cambia con la hora local sin alterar el fondo.</p><div className="tone-options">{toneOptions.map((option) => <Chip key={option.value} selected={preference === option.value} onClick={() => setPreference(option.value)}>{option.label}</Chip>)}</div></Card><Card className="more-card"><h2>Categorías</h2><p className="page__intro">Crea, edita o archiva las categorías de gasto e ingreso.</p><Button variant="secondary" onClick={onOpenCategories}>Abrir categorías</Button></Card></div>
 }
 
 export default function App() {
@@ -136,9 +138,11 @@ export default function App() {
     route === 'home' ? <HomePage onFinance={() => setRoute('finance')} onQuickEntry={openQuickEntry} onGoToTodo={() => setRoute('todo')} periodStartDay={periodStartDay} refreshKey={refreshKey} /> :
     route === 'finance' ? <FinancePage onQuickEntry={openQuickEntry} refreshKey={refreshKey} periodStartDay={periodStartDay} onPeriodStartDayChange={updatePeriodStartDay} onToast={(nextToast) => setToast(nextToast)} /> :
     route === 'todo' ? <TasksPage /> :
-    <MorePage preference={preference} setPreference={updatePreference} />
+    route === 'categories' ? <CategoriesPage onBack={() => setRoute('more')} onChanged={() => setRefreshKey((current) => current + 1)} /> :
+    <MorePage preference={preference} setPreference={updatePreference} onOpenCategories={() => setRoute('categories')} />
 
+  const navRoute: AppRoute = route === 'categories' ? 'more' : route
   const logoSrc = `${import.meta.env.BASE_URL}logo-white.svg`
 
-  return <div className="app-shell"><aside className="side-rail"><div className="brand"><img src={logoSrc} alt="" aria-hidden="true" className="brand__logo" width={30} height={30} />Ángel</div><SideNav route={route} onNavigate={setRoute} /></aside><main className="main"><div className="mobile-brand brand"><img src={logoSrc} alt="" aria-hidden="true" className="brand__logo" width={30} height={30} />Ángel</div>{page}</main><QuickEntrySheet open={quickOpen} initialType={quickInitialType} accounts={activeQuickAccounts} categories={quickCategories} transactions={quickTransactions} onClose={() => setQuickOpen(false)} onSaved={handleQuickSaved} />{toast && <Toast key={toast.id} message={toast.message} actionLabel={toast.action ? 'Deshacer' : undefined} onAction={toast.action ? () => void undoToast() : undefined} onDismiss={() => setToast(null)} />}{(route === 'home' || route === 'finance') && <button type="button" className="fab" aria-label="Agregar gasto" onClick={() => openQuickEntry()}><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 3.5v15M3.5 11h15" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" /></svg></button>}<BottomNav route={route} onNavigate={setRoute} /></div>
+  return <div className="app-shell"><aside className="side-rail"><div className="brand"><img src={logoSrc} alt="" aria-hidden="true" className="brand__logo" width={30} height={30} />Ángel</div><SideNav route={navRoute} onNavigate={setRoute} /></aside><main className="main"><div className="mobile-brand brand"><img src={logoSrc} alt="" aria-hidden="true" className="brand__logo" width={30} height={30} />Ángel</div>{page}</main><QuickEntrySheet open={quickOpen} initialType={quickInitialType} accounts={activeQuickAccounts} categories={quickCategories} transactions={quickTransactions} onClose={() => setQuickOpen(false)} onSaved={handleQuickSaved} />{toast && <Toast key={toast.id} message={toast.message} actionLabel={toast.action ? 'Deshacer' : undefined} onAction={toast.action ? () => void undoToast() : undefined} onDismiss={() => setToast(null)} />}{(route === 'home' || route === 'finance') && <button type="button" className="fab" aria-label="Agregar gasto" onClick={() => openQuickEntry()}><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 3.5v15M3.5 11h15" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" /></svg></button>}<BottomNav route={navRoute} onNavigate={setRoute} /></div>
 }

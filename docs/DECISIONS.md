@@ -62,3 +62,11 @@
 - "Guardar gasto" cierra el sheet con la **misma animación de salida** que la ×, el fondo o la muesca (cierre programático del `Sheet` vía `SheetHandle.close()`), y la app se queda en la pantalla de origen. "Guardar y añadir otro" deja el sheet abierto sobre la pantalla actual conservando tipo, cuenta y fecha, con el monto enfocado.
 - El toast con «Deshacer» es único y vive en `App`: se ve también guardando desde Inicio (desaparece el tradeoff documentado el 13-nov). Los avisos de Movimientos y Presupuesto pasan por el mismo toast (`onToast` de `FinancePage`).
 - Sin elevar los datos de Finanzas a `App`: esta solo carga cuentas/categorías/movimientos para el formulario y sube una clave de refresco (`refreshKey`) tras guardar/deshacer; Inicio y Finanzas recargan con ella sin remontar. Al cerrar, el formulario se restablece (gasto, hoy) para que la próxima apertura no herede tipo ni fecha del uso anterior.
+
+## Cierre de Finanzas F2 — IDs fijos y Categorías (14-dic)
+
+- Las cuentas y categorías iniciales usan UUID fijos escritos como constantes en `src/db/seed.ts` (`DEFAULT_ACCOUNT_SEEDS`, `DEFAULT_CATEGORY_SEEDS`). Así, una base nueva ya nace con los IDs que Supabase esperará en la fase 3 y no se duplica al sincronizar.
+- La migración v3 → v4 identifica los datos iniciales antiguos por su nombre (y tipo, en categorías), porque las versiones previas no tenían otra marca. Copia el registro al ID fijo, reescribe todas las referencias y borra únicamente el duplicado antiguo. Si el ID fijo ya existe, gana ese registro. Es la única señal fiable sin una pantalla de categorías previa.
+- Archivar una categoría usa `deletedAt` (borrado lógico) y se puede restaurar. El registro rápido y los filtros solo ven categorías activas; Movimientos y su editor ven todas, para que el historial conserve el nombre de una categoría archivada.
+- Los nombres duplicados se rechazan por tipo comparando sin mayúsculas, acentos de teclado ni espacios repetidos, e incluyendo las archivadas. Así, restaurar una categoría nunca crea dos activas con el mismo nombre; la sección de archivadas permite ver el conflicto y restaurar.
+- Categorías es una ruta interna (`categories`) abierta desde «Más», no una quinta pestaña: a 390px la navegación inferior mantiene cuatro destinos y resalta «Más» mientras se edita.

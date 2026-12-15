@@ -2,8 +2,8 @@ import 'fake-indexeddb/auto'
 import Dexie, { type Table } from 'dexie'
 import { afterEach, describe, expect, it } from 'vitest'
 import { PersonalDashboardDatabase, withSyncFields } from './database'
-import { seedDefaultAccounts, seedDefaultCategories } from './seed'
-import type { Account, PomodoroSession, Task, Transaction } from './types'
+import { DEFAULT_ACCOUNT_SEEDS, DEFAULT_CATEGORY_SEEDS, seedDefaultAccounts, seedDefaultCategories } from './seed'
+import type { Account, Budget, Category, PomodoroSession, Task, Transaction } from './types'
 
 const databases: PersonalDashboardDatabase[] = []
 function createDatabase() {
@@ -24,18 +24,20 @@ describe('local database', () => {
 
     const categories = await database.categories.toArray()
     expect(categories).toHaveLength(8)
+    expect(categories.map((category) => category.id).sort()).toEqual(DEFAULT_CATEGORY_SEEDS.map((category) => category.id).sort())
     expect(categories.some((category) => category.kind === 'income')).toBe(true)
     expect(categories.some((category) => category.kind === 'expense')).toBe(true)
     expect(categories.every((category) => category.synced === false)).toBe(true)
   })
 
-  it('seeds the three default accounts once', async () => {
+  it('seeds fixed IDs for the default accounts', async () => {
     const database = createDatabase()
     await seedDefaultAccounts(database)
     await seedDefaultAccounts(database)
 
     const accounts = await database.accounts.orderBy('name').toArray()
     expect(accounts.map((account) => account.name)).toEqual(['Ahorro', 'Banco', 'Efectivo'])
+    expect(accounts.map((account) => account.id).sort()).toEqual(DEFAULT_ACCOUNT_SEEDS.map((account) => account.id).sort())
     expect(accounts.every((account) => account.openingBalanceCents === 0 && account.archived === false)).toBe(true)
   })
 
@@ -160,5 +162,102 @@ describe('local database', () => {
     await migrated.pomodoroSessions.add(sessionRecord)
     const fetchedSession = await migrated.pomodoroSessions.get(sessionRecord.id)
     expect(fetchedSession).toMatchObject(sessionRecord)
+  })
+
+  it('migrates v3 default seeds and every reference to their fixed IDs without losing data', async () => {
+    const name = `legacy-v3-${crypto.randomUUID()}`
+    class V3Database extends Dexie {
+      accounts!: Table<Account, string>
+      transactions!: Table<Transaction, string>
+      categories!: Table<Category, string>
+      budgets!: Table<Budget, string>
+
+      constructor() {
+        super(name)
+        this.version(1).stores({
+          transactions: 'id, type, categoryId, date, updatedAt, deletedAt, synced',
+          categories: 'id, kind, name, [kind+name], sortOrder, updatedAt, deletedAt, synced',
+          budgets: 'id, month, categoryId, updatedAt, deletedAt, synced',
+        })
+        this.version(2).stores({
+          accounts: 'id, name, kind, archived, updatedAt, deletedAt, synced',
+          transactions: 'id, type, categoryId, accountId, transferAccountId, date, updatedAt, deletedAt, synced',
+          categories: 'id, kind, name, [kind+name], sortOrder, updatedAt, deletedAt, synced',
+          budgets: 'id, month, categoryId, updatedAt, deletedAt, synced',
+        })
+        this.version(3).stores({
+          accounts: 'id, name, kind, archived, updatedAt, deletedAt, synced',
+          transactions: 'id, type, categoryId, accountId, transferAccountId, date, updatedAt, deletedAt, synced',
+          categories: 'id, kind, name, [kind+name], sortOrder, updatedAt, deletedAt, synced',
+          budgets: 'id, month, categoryId, updatedAt, deletedAt, synced',
+          tasks: 'id, status, isCurrent, priority, dueDate, sortOrder, updatedAt, deletedAt, synced',
+          pomodoroSessions: 'id, taskId, type, completed, startedAt, endedAt, updatedAt, deletedAt, synced',
+        })
+      }
+    }
+
+    const now = '2026-12-01T00:00:00.000Z'
+    const legacy = new V3Database()
+    const foodId = crypto.randomUUID()
+    const salaryId = crypto.randomUUID()
+    const customCategoryId = crypto.randomUUID()
+    const cashId = crypto.randomUUID()
+    const bankId = crypto.randomUUID()
+    const customAccountId = crypto.randomUUID()
+
+    await legacy.categories.bulkAdd([
+      { id: foodId, name: 'Comida', kind: 'expense', sortOrder: 0, createdAt: now, updatedAt: now, synced: true },
+      { id: salaryId, name: 'Salario', kind: 'income', sortOrder: 0, createdAt: now, updatedAt: now, synced: false },
+      { id: customCategoryId, name: 'Mascotas', kind: 'expense', sortOrder: 6, createdAt: now, updatedAt: now, synced: true },
+    ])
+    await legacy.accounts.bulkAdd([
+      { id: cashId, name: 'Efectivo', kind: 'cash', openingBalanceCents: 1500, archived: false, createdAt: now, updatedAt: now, synced: false },
+      { id: bankId, name: 'Banco', kind: 'bank', openingBalanceCents: 0, archived: false, createdAt: now, updatedAt: now, synced: false },
+      { id: customAccountId, name: 'Tarjeta', kind: 'card', openingBalanceCents: 0, archived: false, createdAt: now, updatedAt: now, synced: false },
+    ])
+
+    const expense = withSyncFields({ type: 'expense' as const, amountCents: 1200, categoryId: foodId, accountId: cashId, date: '2026-12-02' })
+    const income = withSyncFields({ type: 'income' as const, amountCents: 5000, categoryId: salaryId, accountId: bankId, date: '2026-12-01' })
+    const transfer = withSyncFields({ type: 'transfer' as const, amountCents: 1000, accountId: cashId, transferAccountId: bankId, date: '2026-12-03' })
+    const custom = withSyncFields({ type: 'expense' as const, amountCents: 300, categoryId: customCategoryId, accountId: customAccountId, date: '2026-12-04' })
+    await legacy.transactions.bulkAdd([{ ...expense, synced: true }, income, transfer, custom])
+
+    const foodBudget = withSyncFields({ month: '2026-12', categoryId: foodId, limitCents: 5000 })
+    const totalBudget = withSyncFields({ month: '2026-12', limitCents: 20000 })
+    await legacy.budgets.bulkAdd([{ ...foodBudget, synced: true }, totalBudget])
+    legacy.close()
+
+    const migrated = new PersonalDashboardDatabase(name)
+    databases.push(migrated)
+
+    const fixedFoodId = DEFAULT_CATEGORY_SEEDS[0].id
+    const fixedSalaryId = DEFAULT_CATEGORY_SEEDS[6].id
+    const fixedCashId = DEFAULT_ACCOUNT_SEEDS[0].id
+    const fixedBankId = DEFAULT_ACCOUNT_SEEDS[1].id
+
+    expect(await migrated.categories.get(foodId)).toBeUndefined()
+    expect(await migrated.categories.get(salaryId)).toBeUndefined()
+    expect(await migrated.categories.get(fixedFoodId)).toMatchObject({ name: 'Comida', kind: 'expense', sortOrder: 0, synced: false })
+    expect(await migrated.categories.get(fixedSalaryId)).toMatchObject({ name: 'Salario', kind: 'income', sortOrder: 0 })
+    expect(await migrated.categories.get(customCategoryId)).toMatchObject({ name: 'Mascotas', synced: true })
+
+    expect(await migrated.accounts.get(cashId)).toBeUndefined()
+    expect(await migrated.accounts.get(bankId)).toBeUndefined()
+    expect(await migrated.accounts.get(fixedCashId)).toMatchObject({ name: 'Efectivo', openingBalanceCents: 1500 })
+    expect(await migrated.accounts.get(fixedBankId)).toMatchObject({ name: 'Banco' })
+    expect(await migrated.accounts.get(customAccountId)).toMatchObject({ name: 'Tarjeta' })
+
+    expect(await migrated.transactions.get(expense.id)).toMatchObject({ categoryId: fixedFoodId, accountId: fixedCashId, synced: false })
+    expect(await migrated.transactions.get(income.id)).toMatchObject({ categoryId: fixedSalaryId, accountId: fixedBankId })
+    expect(await migrated.transactions.get(transfer.id)).toMatchObject({ accountId: fixedCashId, transferAccountId: fixedBankId })
+    expect(await migrated.transactions.get(custom.id)).toMatchObject({ categoryId: customCategoryId, accountId: customAccountId })
+
+    expect(await migrated.budgets.get(foodBudget.id)).toMatchObject({ categoryId: fixedFoodId, synced: false })
+    expect((await migrated.budgets.get(totalBudget.id))?.categoryId).toBeUndefined()
+
+    expect(await migrated.categories.count()).toBe(3)
+    expect(await migrated.accounts.count()).toBe(3)
+    expect(await migrated.transactions.count()).toBe(4)
+    expect(await migrated.budgets.count()).toBe(2)
   })
 })

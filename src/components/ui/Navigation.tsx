@@ -1,6 +1,6 @@
 import { Ellipsis, LayoutDashboard, ListTodo, Wallet, type LucideIcon } from 'lucide-react'
 
-export type AppRoute = 'home' | 'finance' | 'todo' | 'more'
+export type AppRoute = 'home' | 'finance' | 'todo' | 'more' | 'categories'
 
 export interface NavItem {
   id: AppRoute

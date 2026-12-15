@@ -1,32 +1,40 @@
 import type { PersonalDashboardDatabase } from './database'
 import type { Account, Category } from './types'
 
-const defaults: { name: string; kind: Category['kind']; sortOrder: number }[] = [
-  { name: 'Comida', kind: 'expense', sortOrder: 0 },
-  { name: 'Transporte', kind: 'expense', sortOrder: 1 },
-  { name: 'Hogar', kind: 'expense', sortOrder: 2 },
-  { name: 'Salud', kind: 'expense', sortOrder: 3 },
-  { name: 'Ocio', kind: 'expense', sortOrder: 4 },
-  { name: 'Otros gastos', kind: 'expense', sortOrder: 5 },
-  { name: 'Salario', kind: 'income', sortOrder: 0 },
-  { name: 'Otros ingresos', kind: 'income', sortOrder: 1 },
+/**
+ * IDs fijos de los datos iniciales.
+ * Al sincronizar, el mismo registro debe tener el mismo ID en todos los dispositivos.
+ * Son UUID válidos para que Supabase también los acepte en la fase 3.
+ */
+export type DefaultCategorySeed = { id: string; name: string; kind: Category['kind']; sortOrder: number }
+
+export const DEFAULT_CATEGORY_SEEDS: readonly DefaultCategorySeed[] = [
+  { id: 'd0c00000-0000-4000-8000-000000000001', name: 'Comida', kind: 'expense', sortOrder: 0 },
+  { id: 'd0c00000-0000-4000-8000-000000000002', name: 'Transporte', kind: 'expense', sortOrder: 1 },
+  { id: 'd0c00000-0000-4000-8000-000000000003', name: 'Hogar', kind: 'expense', sortOrder: 2 },
+  { id: 'd0c00000-0000-4000-8000-000000000004', name: 'Salud', kind: 'expense', sortOrder: 3 },
+  { id: 'd0c00000-0000-4000-8000-000000000005', name: 'Ocio', kind: 'expense', sortOrder: 4 },
+  { id: 'd0c00000-0000-4000-8000-000000000006', name: 'Otros gastos', kind: 'expense', sortOrder: 5 },
+  { id: 'd0c00000-0000-4000-8000-000000000101', name: 'Salario', kind: 'income', sortOrder: 0 },
+  { id: 'd0c00000-0000-4000-8000-000000000102', name: 'Otros ingresos', kind: 'income', sortOrder: 1 },
 ]
 
-const defaultAccounts: { name: string; kind: Account['kind'] }[] = [
-  { name: 'Efectivo', kind: 'cash' },
-  { name: 'Banco', kind: 'bank' },
-  { name: 'Ahorro', kind: 'savings' },
+export type DefaultAccountSeed = { id: string; name: string; kind: Account['kind'] }
+
+export const DEFAULT_ACCOUNT_SEEDS: readonly DefaultAccountSeed[] = [
+  { id: 'd0a00000-0000-4000-8000-000000000001', name: 'Efectivo', kind: 'cash' },
+  { id: 'd0a00000-0000-4000-8000-000000000002', name: 'Banco', kind: 'bank' },
+  { id: 'd0a00000-0000-4000-8000-000000000003', name: 'Ahorro', kind: 'savings' },
 ]
 
 export async function seedDefaultCategories(database: PersonalDashboardDatabase): Promise<void> {
   await database.transaction('rw', database.categories, async () => {
-    for (const item of defaults) {
+    for (const item of DEFAULT_CATEGORY_SEEDS) {
       const existing = await database.categories.where('[kind+name]').equals([item.kind, item.name]).first()
       if (existing) continue
       const now = new Date().toISOString()
       await database.categories.add({
         ...item,
-        id: crypto.randomUUID(),
         createdAt: now,
         updatedAt: now,
         synced: false,
@@ -37,13 +45,12 @@ export async function seedDefaultCategories(database: PersonalDashboardDatabase)
 
 export async function seedDefaultAccounts(database: PersonalDashboardDatabase): Promise<void> {
   await database.transaction('rw', database.accounts, async () => {
-    for (const item of defaultAccounts) {
+    for (const item of DEFAULT_ACCOUNT_SEEDS) {
       const existing = await database.accounts.where('name').equals(item.name).first()
       if (existing) continue
       const now = new Date().toISOString()
       await database.accounts.add({
         ...item,
-        id: crypto.randomUUID(),
         openingBalanceCents: 0,
         archived: false,
         createdAt: now,

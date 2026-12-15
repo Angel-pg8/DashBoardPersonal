@@ -70,13 +70,13 @@ export function MovementsSection({ accounts, categories, transactions, startDay,
   const months = useMemo(() => monthOptions(transactions, financePeriodKey(localDate(), startDay), startDay), [startDay, transactions])
 
   useEffect(() => { setFilters((current) => ({ ...current, month: financePeriodKey(localDate(), startDay), startDay })) }, [startDay])
-  const groups = useMemo(() => groupTransactionsByDay(filterTransactions(transactions, filters, (transaction) => `${transaction.note ?? ''} ${transactionDescription(transaction, activeCategories, activeAccounts)}`)), [activeAccounts, activeCategories, filters, transactions])
+  const groups = useMemo(() => groupTransactionsByDay(filterTransactions(transactions, filters, (transaction) => `${transaction.note ?? ''} ${transactionDescription(transaction, categories, activeAccounts)}`)), [activeAccounts, categories, filters, transactions])
 
   return <section className="finance-movements" aria-labelledby="movement-title">
     <div className="finance-section-header finance-movements__header"><div><h2 id="movement-title">Movimientos</h2><p>Busca, filtra o corrige un registro.</p></div><label className="field finance-month"><span>Mes</span><select className="input" value={filters.month} onChange={(event) => setFilters({ ...filters, month: event.target.value })}>{months.map((month) => <option key={month} value={month}>{formatMonth(month)}</option>)}</select></label></div>
     <div className="movement-filters"><Input label="Buscar" value={filters.query} onChange={(event) => setFilters({ ...filters, query: event.target.value })} placeholder="Nota, categoría o cuenta" /><label className="field"><span>Tipo</span><select className="input" value={filters.type} onChange={(event) => setFilters({ ...filters, type: event.target.value as TransactionFilters['type'] })}><option value="all">Todos</option><option value="expense">Gastos</option><option value="income">Ingresos</option><option value="transfer">Transferencias</option></select></label><label className="field"><span>Categoría</span><select className="input" value={filters.categoryId} onChange={(event) => setFilters({ ...filters, categoryId: event.target.value })}><option value="">Todas</option>{activeCategories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label><label className="field"><span>Cuenta</span><select className="input" value={filters.accountId} onChange={(event) => setFilters({ ...filters, accountId: event.target.value })}><option value="">Todas</option>{activeAccounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}</select></label></div>
-    {groups.length === 0 ? <EmptyState title="No hay movimientos con estos filtros." description="Cambia los filtros o agrega un movimiento." /> : <div className="movement-groups">{groups.map((group) => <section className="movement-day" key={group.date}><header><h3>{formatDay(group.date)}</h3><b className="money-value">{formatUsdCents(group.subtotalCents)}</b></header>{group.transactions.map((transaction) => <button className="movement-row" key={transaction.id} onClick={() => setEditing(transaction)}><span className={`movement-row__type movement-row__type--${transaction.type}`}>{typeLabel(transaction.type)}</span><span className="movement-row__copy"><strong>{transactionDescription(transaction, activeCategories, activeAccounts)}</strong>{transaction.note && <small>{transaction.note}</small>}</span><b className={`money-value movement-row__amount movement-row__amount--${transaction.type}`}>{movementAmountLabel(transaction)}</b></button>)}</section>)}</div>}
-    <TransactionEditorSheet transaction={editing} accounts={activeAccounts} categories={activeCategories} onClose={() => setEditing(null)} onSaved={async () => { setEditing(null); await onReload() }} onDeleted={async (transaction) => { setEditing(null); await db.transactions.update(transaction.id, { deletedAt: new Date().toISOString(), updatedAt: new Date().toISOString(), synced: false }); onToast(transaction.id, 'Movimiento eliminado.', 'restore'); await onReload() }} />
+    {groups.length === 0 ? <EmptyState title="No hay movimientos con estos filtros." description="Cambia los filtros o agrega un movimiento." /> : <div className="movement-groups">{groups.map((group) => <section className="movement-day" key={group.date}><header><h3>{formatDay(group.date)}</h3><b className="money-value">{formatUsdCents(group.subtotalCents)}</b></header>{group.transactions.map((transaction) => <button className="movement-row" key={transaction.id} onClick={() => setEditing(transaction)}><span className={`movement-row__type movement-row__type--${transaction.type}`}>{typeLabel(transaction.type)}</span><span className="movement-row__copy"><strong>{transactionDescription(transaction, categories, activeAccounts)}</strong>{transaction.note && <small>{transaction.note}</small>}</span><b className={`money-value movement-row__amount movement-row__amount--${transaction.type}`}>{movementAmountLabel(transaction)}</b></button>)}</section>)}</div>}
+    <TransactionEditorSheet transaction={editing} accounts={activeAccounts} categories={categories} onClose={() => setEditing(null)} onSaved={async () => { setEditing(null); await onReload() }} onDeleted={async (transaction) => { setEditing(null); await db.transactions.update(transaction.id, { deletedAt: new Date().toISOString(), updatedAt: new Date().toISOString(), synced: false }); onToast(transaction.id, 'Movimiento eliminado.', 'restore'); await onReload() }} />
   </section>
 }
 
@@ -90,9 +90,13 @@ function TransactionEditorSheet({ transaction, accounts, categories, onClose, on
 }): JSX.Element {
   const [form, setForm] = useState<TransactionForm | null>(null)
   const [error, setError] = useState('')
-  const expenseCategories = useMemo(() => categories.filter((category) => category.kind === 'expense'), [categories])
-  const incomeCategories = useMemo(() => categories.filter((category) => category.kind === 'income'), [categories])
-  const categoryOptions = form?.type === 'income' ? incomeCategories : expenseCategories
+  const activeExpenseCategories = useMemo(() => categories.filter((category) => category.kind === 'expense' && category.deletedAt === undefined), [categories])
+  const activeIncomeCategories = useMemo(() => categories.filter((category) => category.kind === 'income' && category.deletedAt === undefined), [categories])
+  // Si el movimiento usa una categoría archivada, se conserva como opción para no perder el nombre al editarlo.
+  const categoryOptions = useMemo(() => form === null || form.type === 'transfer'
+    ? []
+    : categories.filter((category) => category.kind === form.type && (category.deletedAt === undefined || category.id === form.categoryId)),
+  [categories, form])
 
   useEffect(() => {
     if (!transaction) return
@@ -101,7 +105,7 @@ function TransactionEditorSheet({ transaction, accounts, categories, onClose, on
   }, [transaction])
 
   function selectType(type: EntryType): void {
-    setForm((current) => current ? { ...current, type, categoryId: type === 'transfer' ? '' : (type === 'income' ? incomeCategories : expenseCategories)[0]?.id ?? '', transferAccountId: type === 'transfer' ? current.transferAccountId : '' } : current)
+    setForm((current) => current ? { ...current, type, categoryId: type === 'transfer' ? '' : (type === 'income' ? activeIncomeCategories : activeExpenseCategories)[0]?.id ?? '', transferAccountId: type === 'transfer' ? current.transferAccountId : '' } : current)
     setError('')
   }
 

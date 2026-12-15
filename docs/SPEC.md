@@ -75,7 +75,9 @@ Local primero. Cada cambio queda con `synced: false` hasta subirse. Conflictos: 
 - Sin rollover entre meses en v1.
 - Se permite saldo negativo en cuentas tipo tarjeta.
 - Borrado lógico (`deletedAt`); campo `synced` para la fase 3.
-- Pestañas: Resumen, Movimientos, Presupuesto y Cuentas + botón central "+". Categorías, Recurrentes, Análisis y Exportar se abrirán desde "Más" sin sumar pestañas a 390px (bloques F2–F5 de `TASKS.md`).
+- Pestañas: Resumen, Movimientos, Presupuesto y Cuentas + botón central "+". **Categorías** se abre desde "Más" como pantalla interna, sin sumar una quinta pestaña a 390px; Recurrentes, Análisis y Exportar se añadirán igual (bloques F3–F5 de `TASKS.md`).
+- Los datos iniciales (cuentas Efectivo, Banco y Ahorro; categorías de gasto e ingreso) usan **UUID fijos** definidos en `src/db/seed.ts`, para que dos dispositivos no creen duplicados al sincronizar en la fase 3.
+- Archivar una categoría es un borrado lógico (`deletedAt`): deja de ofrecerse al registrar movimientos y en los filtros, pero los movimientos y presupuestos históricos conservan su nombre. Se puede restaurar desde la misma pantalla. No se permiten nombres repetidos dentro de un mismo tipo (gasto o ingreso), comparando sin mayúsculas ni espacios repetidos e incluyendo las archivadas.
 - Semántica de color: ingreso #5fd39a, gasto #ff6b81, alerta ámbar al 80 % del límite. Mantener contraste WCAG AA.
 - Fuera de v1: metas de ahorro, deudas, adjuntos de recibos.
 
@@ -192,6 +194,23 @@ export type PomodoroSettings = {
   autoStartBreaks: boolean   // Predeterminado: false (configurable mediante icono de engranaje)
 }
 ```
+
+#### Migración del esquema de Dexie a versión 4 (`src/db/database.ts`)
+La versión 4 usa los mismos índices que la 3 y solo ejecuta una migración de datos (`migrateFixedSeedIds` en `src/db/migrations.ts`):
+```ts
+// v4 conserva el esquema de v3 y renombra los datos iniciales a IDs fijos
+this.version(4).stores({
+  accounts: 'id, name, kind, archived, updatedAt, deletedAt, synced',
+  transactions: 'id, type, categoryId, accountId, transferAccountId, date, updatedAt, deletedAt, synced',
+  categories: 'id, kind, name, [kind+name], sortOrder, updatedAt, deletedAt, synced',
+  budgets: 'id, month, categoryId, updatedAt, deletedAt, synced',
+  tasks: 'id, status, isCurrent, priority, dueDate, sortOrder, updatedAt, deletedAt, synced',
+  pomodoroSessions: 'id, taskId, type, completed, startedAt, endedAt, updatedAt, deletedAt, synced',
+}).upgrade((tx) => migrateFixedSeedIds(tx))
+```
+- Localiza los registros iniciales antiguos por `[kind+name]` (categorías) o `name` (cuentas), los copia a su ID fijo y reescribe `categoryId`, `accountId` y `transferAccountId` de los movimientos y `categoryId` de los presupuestos.
+- Si el registro con ID fijo ya existe, conserva ese y elimina solo el duplicado antiguo. Las categorías y cuentas personalizadas no se tocan; no se borran movimientos ni presupuestos.
+- Probado con una base v3 real en `src/db/database.test.ts` (gasto, ingreso, transferencia, presupuesto, registros personalizados y conteos). Las bases nuevas siembran directamente los IDs fijos.
 
 #### Migración del esquema de Dexie a versión 3 (`src/db/database.ts`)
 Para no perder datos de las versiones 1 y 2, Dexie sube a `version(3)` conservando las definiciones de las tablas previas y agregando las nuevas:

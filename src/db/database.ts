@@ -1,4 +1,5 @@
 import Dexie, { type Table } from 'dexie'
+import { migrateFixedSeedIds } from './migrations'
 import type { Account, Budget, Category, PomodoroSession, SyncFields, Task, Transaction } from './types'
 
 export class PersonalDashboardDatabase extends Dexie {
@@ -34,6 +35,16 @@ export class PersonalDashboardDatabase extends Dexie {
       tasks: 'id, status, isCurrent, priority, dueDate, sortOrder, updatedAt, deletedAt, synced',
       pomodoroSessions: 'id, taskId, type, completed, startedAt, endedAt, updatedAt, deletedAt, synced',
     })
+
+    // v4 renames the default seed records to fixed IDs and updates every reference.
+    this.version(4).stores({
+      accounts: 'id, name, kind, archived, updatedAt, deletedAt, synced',
+      transactions: 'id, type, categoryId, accountId, transferAccountId, date, updatedAt, deletedAt, synced',
+      categories: 'id, kind, name, [kind+name], sortOrder, updatedAt, deletedAt, synced',
+      budgets: 'id, month, categoryId, updatedAt, deletedAt, synced',
+      tasks: 'id, status, isCurrent, priority, dueDate, sortOrder, updatedAt, deletedAt, synced',
+      pomodoroSessions: 'id, taskId, type, completed, startedAt, endedAt, updatedAt, deletedAt, synced',
+    }).upgrade((tx) => migrateFixedSeedIds(tx))
   }
 }
 
